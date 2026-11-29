@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/navbar";
+import { ResearchSidebar } from "@/components/research-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
 import {
@@ -25,6 +27,7 @@ import {
   XCircle,
   Clock,
   RefreshCw,
+  FileDown,
   FileText,
   UserCheck,
   Eye,
@@ -109,7 +112,7 @@ export default function AdminPage() {
     }
   }, [token, isAdmin]);
 
-  const handleDownload = async (workflowId: string, format: "md" | "txt") => {
+  const handleDownload = async (workflowId: string, format: "pdf" = "pdf") => {
     if (!token) return;
     setDownloadingId(workflowId);
     try {
@@ -136,7 +139,7 @@ export default function AdminPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      success(`Admin export: ${filename}`, "Download Complete");
+      success("Admin export: PDF downloaded", "Download Complete");
     } catch (err: any) {
       error(err.message || "Download failed", "Error");
     } finally {
@@ -182,10 +185,23 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200">
-      <Navbar />
+    <SidebarProvider defaultOpen>
+      <div className="workspace-shell flex h-screen w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+        <ResearchSidebar
+          onNewResearch={() => router.push("/")}
+          onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
+        />
+        <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
+          <header className="workspace-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-elevated)]/90 px-4 sm:px-6 backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-[var(--text)]">Platform Administration</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+            </div>
+          </header>
 
-      <main className="admin-console flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+          <main className="admin-console flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
         {/* Header - Clean text-only title and description (logo and live telemetry removed as requested) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-zinc-200 dark:border-zinc-800/80 pb-6">
           <div>
@@ -598,17 +614,17 @@ export default function AdminPage() {
                           {/* Actions */}
                           <td className="py-4.5 px-6 whitespace-nowrap text-right align-middle">
                             <button
-                              onClick={() => handleDownload(wf.workflow_id, "md")}
+                              onClick={() => handleDownload(wf.workflow_id, "pdf")}
                               disabled={downloadingId === wf.workflow_id}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-[#6259b5] dark:hover:text-[#c6c2fa] hover:border-[#6259b5]/30 hover:bg-[#efedff]/50 dark:hover:bg-[#8980d8]/10 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                              title="Download Markdown Report"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-rose-500 dark:hover:text-rose-400 hover:border-rose-500/30 hover:bg-rose-500/10 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              title="Download Publication-Ready PDF Report"
                             >
                               {downloadingId === wf.workflow_id ? (
-                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#6259b5]" />
+                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-rose-500" />
                               ) : (
-                                <FileText className="h-3.5 w-3.5 text-[#6259b5] dark:text-[#c6c2fa]" />
+                                <FileDown className="h-3.5 w-3.5 text-rose-500" />
                               )}
-                              <span>Export .md</span>
+                              <span>Export .pdf</span>
                             </button>
                           </td>
                         </tr>
@@ -789,6 +805,8 @@ export default function AdminPage() {
           </div>
         )}
       </main>
-    </div>
+        </div>
+      </div>
+    </SidebarProvider>
   );
 }

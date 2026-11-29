@@ -392,7 +392,7 @@ def save_workflow_record(
         conn.commit()
 
 
-def list_user_workflows(user_id: int, limit: int = 50) -> List[Dict[str, Any]]:
+def list_user_workflows(user_id: int, limit: int = 500) -> List[Dict[str, Any]]:
     """Enforces resource ownership: users can only see their own tasks."""
     with get_db() as (conn, cursor):
         _exec(

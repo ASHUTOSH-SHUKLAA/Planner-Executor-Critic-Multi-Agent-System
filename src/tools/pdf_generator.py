@@ -267,6 +267,10 @@ def clean_inline_markdown(text: str) -> str:
     return text.strip()
 
 
+# In-memory image bytes cache to avoid re-downloading across requests
+_IMAGE_CACHE: Dict[str, bytes] = {}
+
+
 def fetch_image_flowable(
     url: str,
     alt: str = "",
@@ -278,11 +282,13 @@ def fetch_image_flowable(
     Downloads an image from a URL using httpx with Wikimedia/CDN-compatible headers,
     normalizes format using PIL, scales within bounds, and returns a centered
     ReportLab KeepTogether flowable with optional caption.
+    Uses in-memory caching and strict 2.5s timeouts to prevent PDF download delays.
     """
     if not url or not url.startswith("http"):
         return None
 
-    raw_bytes: Optional[bytes] = None
+    global _IMAGE_CACHE
+    raw_bytes: Optional[bytes] = _IMAGE_CACHE.get(url)
     url_lower = url.lower()
 
     # Category fallback images if remote host is dead or 403 Forbidden
@@ -296,35 +302,45 @@ def fetch_image_flowable(
         fallback_url = "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80"
 
     headers = {
-        "User-Agent": "AegisFlow/1.0 (https://aegisflow.ai; research@aegisflow.ai)",
+        "User-Agent": "Synora/1.0 (https://synora.ai; research@synora.ai)",
         "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
 
-    try:
-        if httpx is not None:
-            with httpx.Client(follow_redirects=True, timeout=8.0) as client:
-                resp = client.get(url, headers=headers)
-                if resp.status_code == 200 and len(resp.content) > 100:
-                    raw_bytes = resp.content
-                elif fallback_url and fallback_url != url:
-                    fb_resp = client.get(fallback_url, headers=headers)
-                    if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
-                        raw_bytes = fb_resp.content
-        else:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=6) as response:
-                raw_bytes = response.read()
-    except Exception:
-        # If primary request fails, try fallback URL with httpx
+    if not raw_bytes:
         try:
-            if httpx is not None and fallback_url and fallback_url != url:
-                with httpx.Client(follow_redirects=True, timeout=6.0) as client:
-                    fb_resp = client.get(fallback_url, headers=headers)
-                    if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
-                        raw_bytes = fb_resp.content
+            if httpx is not None:
+                with httpx.Client(follow_redirects=True, timeout=2.5) as client:
+                    resp = client.get(url, headers=headers)
+                    if resp.status_code == 200 and len(resp.content) > 100:
+                        raw_bytes = resp.content
+                        _IMAGE_CACHE[url] = raw_bytes
+                    elif fallback_url and fallback_url != url:
+                        if fallback_url in _IMAGE_CACHE:
+                            raw_bytes = _IMAGE_CACHE[fallback_url]
+                        else:
+                            fb_resp = client.get(fallback_url, headers=headers)
+                            if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
+                                raw_bytes = fb_resp.content
+                                _IMAGE_CACHE[fallback_url] = raw_bytes
+            else:
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=2.5) as response:
+                    raw_bytes = response.read()
+                    _IMAGE_CACHE[url] = raw_bytes
         except Exception:
-            raw_bytes = None
+            # If primary request fails, check or fetch fallback with quick 2s timeout
+            try:
+                if fallback_url in _IMAGE_CACHE:
+                    raw_bytes = _IMAGE_CACHE[fallback_url]
+                elif httpx is not None and fallback_url and fallback_url != url:
+                    with httpx.Client(follow_redirects=True, timeout=2.0) as client:
+                        fb_resp = client.get(fallback_url, headers=headers)
+                        if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
+                            raw_bytes = fb_resp.content
+                            _IMAGE_CACHE[fallback_url] = raw_bytes
+            except Exception:
+                raw_bytes = None
 
     if not raw_bytes or len(raw_bytes) < 100:
         return None

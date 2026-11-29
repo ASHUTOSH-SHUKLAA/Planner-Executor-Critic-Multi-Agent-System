@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ExternalLink, ShoppingCart, Globe } from "lucide-react";
@@ -25,6 +25,31 @@ export function AnswerBody({
     x: number;
     y: number;
   } | null>(null);
+
+  // Automatically dismiss citation card on scroll, outside pointer down, or escape
+  useEffect(() => {
+    if (!hoveredCitation) return;
+
+    const dismiss = () => {
+      setHoveredCitation(null);
+      onHoverDomain?.(null);
+    };
+
+    window.addEventListener("scroll", dismiss, { passive: true, capture: true });
+    window.addEventListener("pointerdown", dismiss, { passive: true });
+    window.addEventListener("blur", dismiss);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      window.removeEventListener("scroll", dismiss, { capture: true });
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("blur", dismiss);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [hoveredCitation, onHoverDomain]);
 
   // Helper to find source by URL or domain
   const findSource = (urlOrDomain: string): SourceItem | undefined => {
@@ -227,6 +252,14 @@ export function AnswerBody({
                       }
                     }}
                     onMouseLeave={() => {
+                      setHoveredCitation(null);
+                      onHoverDomain?.(null);
+                    }}
+                    onClick={() => {
+                      setHoveredCitation(null);
+                      onHoverDomain?.(null);
+                    }}
+                    onBlur={() => {
                       setHoveredCitation(null);
                       onHoverDomain?.(null);
                     }}

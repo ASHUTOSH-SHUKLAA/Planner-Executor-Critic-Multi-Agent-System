@@ -62,7 +62,7 @@ export default function SignupPage() {
 
     setIsLoading(true);
     try {
-      const res = await requestCode(cleanEmail, cleanName);
+      const res = await requestCode(cleanEmail, cleanName, "signup");
       setSmtpSent(res.smtp_sent ?? true);
       setServerNotice(res.message || null);
       if (res.dev_code) {

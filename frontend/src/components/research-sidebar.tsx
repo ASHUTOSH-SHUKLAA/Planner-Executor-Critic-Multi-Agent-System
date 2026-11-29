@@ -157,25 +157,7 @@ export function ResearchSidebar({
     if (activeWorkflowId === workflowId) onNewResearch();
   };
 
-  const filteredHistory = workflows.slice(0, 30);
-  const groupedHistory = filteredHistory.reduce<
-    Record<string, WorkflowListItem[]>
-  >((groups, workflow) => {
-    const createdAt = new Date(workflow.created_at).getTime();
-    const ageDays = Number.isFinite(createdAt)
-      ? Math.floor((Date.now() - createdAt) / 86_400_000)
-      : 8;
-    const group =
-      ageDays < 1
-        ? "Today"
-        : ageDays < 2
-          ? "Yesterday"
-          : ageDays < 7
-            ? "Previous 7 days"
-            : "Older";
-    (groups[group] ||= []).push(workflow);
-    return groups;
-  }, {});
+  const filteredHistory = workflows.slice(0, 50);
 
   return (
     <>
@@ -189,12 +171,15 @@ export function ResearchSidebar({
           <div className="sidebar-brand-row">
             <button
               type="button"
-              className="sidebar-brand cursor-pointer bg-transparent border-0 p-0 text-left"
+              className="sidebar-brand cursor-pointer bg-transparent border-0 p-0 text-left group/brand"
               onClick={isCollapsed ? toggleSidebar : undefined}
               title={isCollapsed ? "Expand sidebar (⌘B)" : undefined}
             >
-              <div className="sidebar-brand-icon-wrap flex items-center justify-center h-8 w-8 shrink-0">
-                <BrandMark className="sidebar-expand-mark h-8 w-8 shrink-0" />
+              <div className="sidebar-brand-icon-wrap relative flex items-center justify-center h-8 w-8 shrink-0">
+                <BrandMark className={`sidebar-expand-mark h-8 w-8 shrink-0 transition-opacity duration-150 ${isCollapsed ? "group-hover/brand:opacity-0" : ""}`} />
+                {isCollapsed && (
+                  <PanelLeftOpen className="absolute inset-0 m-auto h-5 w-5 text-[#6259b5] dark:text-[#8980D8] opacity-0 group-hover/brand:opacity-100 transition-opacity duration-150" />
+                )}
               </div>
               <span className="sidebar-brand-copy overflow-hidden whitespace-nowrap">
                 <span className="sidebar-brand-name font-bold tracking-tight text-sm">Synora</span>
@@ -314,68 +299,44 @@ export function ResearchSidebar({
                   ) : filteredHistory.length === 0 ? (
                     <div className="sidebar-empty-state">Your research history will appear here.</div>
                   ) : (
-                    Object.entries(groupedHistory).map(([group, items]) => (
-                      <div className="history-group" key={group}>
-                        <div className="history-group-label">{group}</div>
-                        <SidebarMenu>
-                          {items.map((workflow) => {
-                            const selected =
-                              activeWorkflowId === workflow.workflow_id;
-                            const pending =
-                              workflow.status === "RUNNING" ||
-                              workflow.status === "PLANNING" ||
-                              workflow.status === "EXECUTING";
-                            const title = workflow.task || "Untitled Research";
+                    <SidebarMenu className="w-full space-y-0.5">
+                      {filteredHistory.map((workflow) => {
+                        const selected = activeWorkflowId === workflow.workflow_id;
+                        const title = workflow.task || "Untitled Research";
 
-                            return (
-                              <SidebarMenuItem
-                                key={workflow.workflow_id}
-                                className="session-menu-item"
-                              >
-                                <SidebarMenuButton
-                                  isActive={selected}
-                                  onClick={() => {
-                                    onSelectWorkflow(workflow.workflow_id);
-                                    closeMobile();
-                                  }}
-                                  tooltip={title}
-                                  className="session-item"
-                                >
-                                  <span className="session-copy">
-                                    <span className="session-title">{title}</span>
-                                    <span className="session-meta">
-                                      {pending ? (
-                                        <span className="session-running">
-                                          <span /> Running
-                                        </span>
-                                      ) : (
-                                        <span suppressHydrationWarning>
-                                          <CheckCircle2 aria-hidden="true" />
-                                          {mounted
-                                            ? new Date(workflow.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
-                                            : ""}
-                                        </span>
-                                      )}
-                                    </span>
-                                  </span>
-                                </SidebarMenuButton>
-                                <SidebarMenuAction
-                                  showOnHover
-                                  onClick={(event) =>
-                                    handleDeleteHistory(event, workflow.workflow_id)
-                                  }
-                                  title="Delete session"
-                                  aria-label={`Delete ${title}`}
-                                  className="session-delete-action"
-                                >
-                                  <Trash2 />
-                                </SidebarMenuAction>
-                              </SidebarMenuItem>
-                            );
-                          })}
-                        </SidebarMenu>
-                      </div>
-                    ))
+                        return (
+                          <SidebarMenuItem
+                            key={workflow.workflow_id}
+                            className="session-menu-item w-full"
+                          >
+                            <SidebarMenuButton
+                              isActive={selected}
+                              onClick={() => {
+                                onSelectWorkflow(workflow.workflow_id);
+                                closeMobile();
+                              }}
+                              tooltip={title}
+                              className="session-item w-full py-2 px-2.5"
+                            >
+                              <span className="session-title w-full text-left truncate block text-xs">
+                                {title}
+                              </span>
+                            </SidebarMenuButton>
+                            <SidebarMenuAction
+                              showOnHover
+                              onClick={(event) =>
+                                handleDeleteHistory(event, workflow.workflow_id)
+                              }
+                              title="Delete session"
+                              aria-label={`Delete ${title}`}
+                              className="session-delete-action"
+                            >
+                              <Trash2 />
+                            </SidebarMenuAction>
+                          </SidebarMenuItem>
+                        );
+                      })}
+                    </SidebarMenu>
                   )}
                 </SidebarGroupContent>
               </div>
@@ -458,7 +419,9 @@ export function ResearchSidebar({
                   </div>
                 )}
                 <span suppressHydrationWarning>{(mounted && user?.email) ? user.email : ""}</span>
-                <small suppressHydrationWarning>{(mounted && user?.role === "admin") ? "Staff Admin" : "Researcher"}</small>
+                {mounted && user?.role === "admin" && (
+                  <small suppressHydrationWarning>Staff Admin</small>
+                )}
               </div>
               {isCollapsed && (
                 <button

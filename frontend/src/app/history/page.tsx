@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Navbar } from "@/components/navbar";
 import { BrandMark } from "@/components/brand-mark";
+import { ResearchSidebar } from "@/components/research-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth-context";
@@ -16,7 +18,6 @@ import {
   apiDownloadWorkflow,
 } from "@/lib/api";
 import {
-  Download,
   FileDown,
   FileText,
   Search,
@@ -81,7 +82,7 @@ export default function HistoryPage() {
     }
   }, [token]);
 
-  const handleDownload = async (workflowId: string, format: "md" | "txt" | "pdf") => {
+  const handleDownload = async (workflowId: string, format: "pdf" = "pdf") => {
     if (!token) return;
     setDownloadingId(`${workflowId}_${format}`);
     try {
@@ -108,7 +109,7 @@ export default function HistoryPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      success(`Report downloaded as ${format.toUpperCase()}`, "Download Complete");
+      success("Report downloaded as PDF", "Download Complete");
     } catch (err: any) {
       error(err.message || "Download failed", "Download Error");
     } finally {
@@ -130,10 +131,26 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200">
-      <Navbar />
+    <SidebarProvider defaultOpen>
+      <div className="workspace-shell flex h-screen w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+        <ResearchSidebar
+          onNewResearch={() => {
+            handleNewResearch();
+            router.push("/");
+          }}
+          onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
+        />
+        <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
+          <header className="workspace-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-elevated)]/90 px-4 sm:px-6 backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-[var(--text)]">Research History</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+            </div>
+          </header>
 
-      <main className="history-screen flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+          <main className="history-screen flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#dce2ee] dark:border-[#303b58] pb-5">
           <div>
@@ -315,13 +332,6 @@ export default function HistoryPage() {
                       >
                         PDF
                       </button>
-                      <button
-                        onClick={() => handleDownload(wf.workflow_id, "md")}
-                        disabled={downloadingId === `${wf.workflow_id}_md`}
-                        className="px-2 py-1 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[10px] font-medium text-[#6259b5]"
-                      >
-                        MD
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -400,24 +410,6 @@ export default function HistoryPage() {
                             <FileDown className="h-3 w-3 text-rose-500" />
                             <span>.PDF</span>
                           </button>
-                          <button
-                            onClick={() => handleDownload(wf.workflow_id, "md")}
-                            disabled={downloadingId === `${wf.workflow_id}_md`}
-                            title="Download Markdown Report"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-medium text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-                          >
-                            <FileText className="h-3 w-3 text-[#6259b5]" />
-                            <span>.MD</span>
-                          </button>
-                          <button
-                            onClick={() => handleDownload(wf.workflow_id, "txt")}
-                            disabled={downloadingId === `${wf.workflow_id}_txt`}
-                            title="Download Plain Text Report"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-medium text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-                          >
-                            <Download className="h-3 w-3 text-[#12b9d5]" />
-                            <span>.TXT</span>
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -428,6 +420,8 @@ export default function HistoryPage() {
           </div>
         )}
       </main>
+      </div>
     </div>
+  </SidebarProvider>
   );
 }

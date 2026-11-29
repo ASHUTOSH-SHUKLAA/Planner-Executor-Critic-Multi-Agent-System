@@ -551,7 +551,18 @@ export function LandingView() {
                 <Link href="/signup" className="agflow-button agflow-button-primary">
                   Start researching <ArrowRight aria-hidden="true" />
                 </Link>
-                <a href="#architecture" className="agflow-button agflow-button-secondary">
+                <a
+                  href="#architecture"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const el = document.getElementById("architecture");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                      window.history.pushState(null, "", "#architecture");
+                    }
+                  }}
+                  className="agflow-button agflow-button-secondary cursor-pointer"
+                >
                   Explore the architecture
                 </a>
               </div>
@@ -631,16 +642,17 @@ export function LandingView() {
               <span>Autonomous research powered by coordinated intelligence.</span>
             </div>
           </div>
-          <nav aria-label="Footer navigation">
-            <a href="#product">Product</a>
-            <a href="#process">Process</a>
-            <a href="#architecture">Architecture</a>
-            <a href="#workflow">Workflow</a>
-            <a href="#features">Features</a>
-          </nav>
           <div className="agflow-footer-actions">
-            <Link href="/login">Sign in</Link>
-            <Link href="/signup">Launch workspace <ArrowRight aria-hidden="true" /></Link>
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="cursor-pointer"
+            >
+              Home
+            </a>
           </div>
           <small>Think. Investigate. Validate. Synthesize.</small>
         </div>

@@ -52,6 +52,20 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
 
   // Compute display name or email first letter for user avatar
   const userInitial = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
+
+  const handleSectionScroll = (id: string) => (e: React.MouseEvent) => {
+    if (minimalLanding) {
+      e.preventDefault();
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.history.pushState(null, "", `#${id}`);
+      } else if (id === "product") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+  };
+
   const landingCommands = [
     { label: "Five-agent architecture", href: "#architecture", terms: "planner executor critic re-planner synthesizer agents" },
     { label: "Research workflow", href: "#workflow", terms: "workflow process lifecycle" },
@@ -63,7 +77,7 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
   return (
     <>
       <header className="site-navbar sticky top-0 z-40 w-full border-b border-[#dce2ee] dark:border-[#303b58] bg-[#f4f6fb]/90 dark:bg-[#0c1120]/90 backdrop-blur-md transition-colors duration-150">
-        <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="w-full flex h-16 items-center justify-between px-3 sm:px-5 lg:px-6">
           {/* Official Synora brand */}
           <Link href="/" className="inline-flex items-center gap-2.5 group my-auto">
             <BrandMark className="h-9 w-9 shrink-0 group-hover:scale-105 transition-transform my-auto" />
@@ -85,16 +99,32 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
               ) : null
             ) : (
               <>
-                <Link href={minimalLanding ? "#product" : "/#product"} className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors">
+                <Link
+                  href={minimalLanding ? "#product" : "/#product"}
+                  onClick={handleSectionScroll("product")}
+                  className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors cursor-pointer"
+                >
                   Product
                 </Link>
-                <Link href={minimalLanding ? "#architecture" : "/#architecture"} className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors">
+                <Link
+                  href={minimalLanding ? "#architecture" : "/#architecture"}
+                  onClick={handleSectionScroll("architecture")}
+                  className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors cursor-pointer"
+                >
                   Architecture
                 </Link>
-                <Link href={minimalLanding ? "#workflow" : "/#workflow"} className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors">
+                <Link
+                  href={minimalLanding ? "#workflow" : "/#workflow"}
+                  onClick={handleSectionScroll("workflow")}
+                  className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors cursor-pointer"
+                >
                   Workflow
                 </Link>
-                <Link href={minimalLanding ? "#features" : "/#features"} className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors">
+                <Link
+                  href={minimalLanding ? "#features" : "/#features"}
+                  onClick={handleSectionScroll("features")}
+                  className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors cursor-pointer"
+                >
                   Features
                 </Link>
               </>
@@ -139,11 +169,6 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
                           </div>
                         </div>
                       </div>
-                      {!isAdmin && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#efedff] dark:bg-[#8980d8]/30 text-[#6259b5] dark:text-[#c6c2fa] border border-[#6259b5]/30 mt-2">
-                          Researcher
-                        </span>
-                      )}
                     </div>
 
                     {!isAdmin && (
@@ -195,7 +220,7 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
                   href="/signup"
                   className="flex items-center gap-1.5 rounded-lg bg-[#6259b5] hover:bg-[#51489d] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors"
                 >
-                  <span>{minimalLanding ? "Launch workspace" : "Launch"}</span>
+                  <span>Sign up</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -209,12 +234,12 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
         </div>
         {!isAuthenticated && isMobileMenuOpen && (
           <nav className="landing-mobile-menu" aria-label="Mobile navigation">
-            <Link href="#product" onClick={() => setIsMobileMenuOpen(false)}>Product</Link>
-            <Link href="#architecture" onClick={() => setIsMobileMenuOpen(false)}>Architecture</Link>
-            <Link href="#workflow" onClick={() => setIsMobileMenuOpen(false)}>Research workflow</Link>
-            <Link href="#features" onClick={() => setIsMobileMenuOpen(false)}>Features</Link>
+            <Link href="#product" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("product")(e); }}>Product</Link>
+            <Link href="#architecture" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("architecture")(e); }}>Architecture</Link>
+            <Link href="#workflow" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("workflow")(e); }}>Research workflow</Link>
+            <Link href="#features" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("features")(e); }}>Features</Link>
             <Link href="/login" onClick={() => setIsMobileMenuOpen(false)}>Sign in</Link>
-            <Link href="/signup" onClick={() => setIsMobileMenuOpen(false)}>Launch workspace <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/signup" onClick={() => setIsMobileMenuOpen(false)}>Sign up <ArrowRight className="h-4 w-4" /></Link>
           </nav>
         )}
       </header>

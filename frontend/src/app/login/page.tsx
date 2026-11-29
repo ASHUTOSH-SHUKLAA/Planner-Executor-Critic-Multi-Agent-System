@@ -57,7 +57,7 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      const res = await requestCode(cleanEmail);
+      const res = await requestCode(cleanEmail, undefined, "login");
       setSmtpSent(res.smtp_sent ?? true);
       setServerNotice(res.message || null);
       if (res.dev_code) {

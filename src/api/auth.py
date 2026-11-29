@@ -130,6 +130,7 @@ class GoogleConfigResponse(BaseModel):
 class SendCodeRequest(BaseModel):
     email: EmailStr
     name: Optional[str] = None
+    flow: Optional[str] = None
 
 
 class SendCodeResponse(BaseModel):
@@ -508,6 +509,15 @@ def send_auth_code(req: SendCodeRequest):
     persists code with 10-minute expiry, sends OTP via SMTP if configured, and records the event in audit logs.
     """
     valid_email = validate_authentic_email(req.email)
+
+    if req.flow == "login":
+        existing_user = get_user_by_email(valid_email)
+        if not existing_user and not is_admin_email_address(valid_email):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No account found with this email. Please sign up first.",
+            )
+
     code = f"{secrets.randbelow(900000) + 100000:06d}"
     save_verification_code(email=valid_email, code=code, expires_in_minutes=10)
 

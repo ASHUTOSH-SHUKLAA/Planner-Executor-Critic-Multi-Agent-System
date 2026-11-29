@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   User,
   AuthResponse,
@@ -23,7 +24,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   googleClientId: string | null;
-  requestCode: (email: string, name?: string) => Promise<SendCodeResult>;
+  requestCode: (email: string, name?: string, flow?: string) => Promise<SendCodeResult>;
   verifyCode: (email: string, code: string, name?: string) => Promise<AuthResponse>;
   login: (email: string, password: string) => Promise<AuthResponse>;
   register: (name: string, email: string, password: string) => Promise<void>;
@@ -38,6 +39,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const TOKEN_KEY = "pec_token";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
@@ -80,8 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const requestCode = async (email: string, name?: string) => {
-    return await apiSendAuthCode(email, name);
+  const requestCode = async (email: string, name?: string, flow?: string) => {
+    return await apiSendAuthCode(email, name, flow);
   };
 
   const verifyCode = async (email: string, code: string, name?: string) => {
@@ -134,8 +136,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
-    if (typeof window !== "undefined") {
-      window.location.replace("/");
+    try {
+      router.replace("/");
+    } catch {
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", "/");
+      }
     }
   };
 

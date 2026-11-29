@@ -66,7 +66,7 @@ class WorkflowSummaryResponse(BaseModel):
 @router.get("", response_model=List[WorkflowSummaryResponse])
 def get_user_workflows(
     current_user: Dict[str, Any] = Depends(get_current_user),
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=500, ge=1, le=5000),
 ):
     """Fetches workflows belonging strictly to the authenticated user."""
     records = list_user_workflows(user_id=current_user["id"], limit=limit)

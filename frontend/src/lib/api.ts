@@ -169,12 +169,12 @@ function handleFetchError(err: any): never {
 /**
  * Passwordless Auth: Request a 6-digit verification OTP code
  */
-export async function apiSendAuthCode(email: string, name?: string): Promise<SendCodeResult> {
+export async function apiSendAuthCode(email: string, name?: string, flow?: string): Promise<SendCodeResult> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/auth/send-code`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), name: name?.trim() }),
+      body: JSON.stringify({ email: email.trim(), name: name?.trim(), flow: flow?.trim() }),
     });
 
     if (!res.ok) {
@@ -392,9 +392,9 @@ export async function apiUpdateProfile(token: string, name: string): Promise<Use
 /**
  * Fetch real user workflow history from backend
  */
-export async function apiListWorkflows(token: string): Promise<WorkflowListItem[]> {
+export async function apiListWorkflows(token: string, limit: number = 500): Promise<WorkflowListItem[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/workflows`, {
+    const res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
