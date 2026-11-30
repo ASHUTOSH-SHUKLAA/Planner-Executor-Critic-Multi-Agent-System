@@ -276,7 +276,7 @@ export function ResearchSidebar({
                         onSelectAdminTab?.("logs");
                         closeMobile();
                       }}
-                      className={`workspace-nav-history cursor-pointer ${adminActiveTab === "logs" ? "ring-2 ring-cyan-500/40" : ""}`}
+                      className={`workspace-nav-audit cursor-pointer ${adminActiveTab === "logs" ? "ring-2 ring-cyan-500/40" : ""}`}
                       tooltip="Server Audit Trail"
                       size="default"
                       isActive={adminActiveTab === "logs"}

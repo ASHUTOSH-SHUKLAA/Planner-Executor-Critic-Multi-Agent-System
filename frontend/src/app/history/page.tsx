@@ -346,9 +346,19 @@ export default function HistoryPage() {
                       <button
                         onClick={() => handleDownload(wf.workflow_id, "pdf")}
                         disabled={downloadingId === `${wf.workflow_id}_pdf`}
-                        className="px-2.5 py-1 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[10px] font-semibold text-rose-500 cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 min-w-[56px] px-2.5 py-1 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[10px] font-semibold text-rose-500 cursor-pointer disabled:opacity-50 shrink-0"
                       >
-                        {downloadingId === `${wf.workflow_id}_pdf` ? "Downloading…" : ".PDF"}
+                        {downloadingId === `${wf.workflow_id}_pdf` ? (
+                          <>
+                            <RefreshCw className="h-3 w-3 animate-spin text-rose-500" />
+                            <span>.PDF</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileDown className="h-3 w-3 text-rose-500" />
+                            <span>.PDF</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
@@ -361,12 +371,12 @@ export default function HistoryPage() {
               <table className="w-full text-left text-xs text-[#1b2235] dark:text-[#ffffff] border-collapse table-fixed min-w-[760px]">
                 <thead className="bg-[#eef1f8] dark:bg-[#1b2438] border-b border-[#dce2ee] dark:border-[#303b58] text-[11px] font-bold uppercase tracking-wider text-[#626b82] dark:text-[#a9b2c6]">
                   <tr>
-                    <th scope="col" className="py-3.5 px-4 sm:px-6 w-[44%]">Objective</th>
-                    <th scope="col" className="py-3.5 px-4 w-[12%]">Status</th>
-                    <th scope="col" className="py-3.5 px-4 w-[11%]">Tokens</th>
-                    <th scope="col" className="py-3.5 px-4 w-[11%]">Cost (USD)</th>
-                    <th scope="col" className="py-3.5 px-4 w-[11%]">Created At</th>
-                    <th scope="col" className="py-3.5 px-4 sm:px-6 text-right w-[11%]">Actions</th>
+                    <th scope="col" className="py-3.5 px-4 sm:px-6 w-[40%]">Objective</th>
+                    <th scope="col" className="py-3.5 px-3 w-[12%]">Status</th>
+                    <th scope="col" className="py-3.5 px-3 w-[9%]">Tokens</th>
+                    <th scope="col" className="py-3.5 px-3 w-[9%]">Cost (USD)</th>
+                    <th scope="col" className="py-3.5 px-4 w-[18%]">Created At</th>
+                    <th scope="col" className="py-3.5 px-4 sm:px-6 text-right w-[12%]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#dce2ee] dark:divide-[#303b58]">
@@ -382,7 +392,7 @@ export default function HistoryPage() {
                           ID: {wf.workflow_id}
                         </div>
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
+                      <td className="py-4 px-3 whitespace-nowrap">
                         {wf.status === "COMPLETED" ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#efedff] dark:bg-[#8980d8]/20 text-[#6259b5] dark:text-[#c6c2fa] border border-[#6259b5]/30 px-2 py-0.5 text-[10px] font-semibold">
                             <CheckCircle2 className="h-3 w-3" />
@@ -400,13 +410,13 @@ export default function HistoryPage() {
                           </span>
                         )}
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap font-mono text-[#1b2235] dark:text-[#ffffff]">
+                      <td className="py-4 px-3 whitespace-nowrap font-mono text-[#1b2235] dark:text-[#ffffff]">
                         {(wf.total_tokens ?? 0).toLocaleString()}
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap font-mono text-[#1b2235] dark:text-[#ffffff]">
+                      <td className="py-4 px-3 whitespace-nowrap font-mono text-[#1b2235] dark:text-[#ffffff]">
                         ${(wf.estimated_cost_usd ?? 0).toFixed(5)}
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap text-[#626b82] dark:text-[#a9b2c6]">
+                      <td className="py-4 px-4 whitespace-nowrap text-[#626b82] dark:text-[#a9b2c6] font-mono text-[11px]">
                         {wf.created_at}
                       </td>
                       <td className="py-4 px-4 sm:px-6 whitespace-nowrap text-right">
@@ -415,10 +425,19 @@ export default function HistoryPage() {
                             onClick={() => handleDownload(wf.workflow_id, "pdf")}
                             disabled={downloadingId === `${wf.workflow_id}_pdf`}
                             title="Download Publication-Ready PDF Report"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-semibold text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-1.5 w-[76px] h-8 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-semibold text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50 shrink-0"
                           >
-                            <FileDown className="h-3.5 w-3.5 text-rose-500" />
-                            <span>{downloadingId === `${wf.workflow_id}_pdf` ? "Downloading…" : ".PDF"}</span>
+                            {downloadingId === `${wf.workflow_id}_pdf` ? (
+                              <>
+                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-rose-500" />
+                                <span>.PDF</span>
+                              </>
+                            ) : (
+                              <>
+                                <FileDown className="h-3.5 w-3.5 text-rose-500" />
+                                <span>.PDF</span>
+                              </>
+                            )}
                           </button>
                         </div>
                       </td>

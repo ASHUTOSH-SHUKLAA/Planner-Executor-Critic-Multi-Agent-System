@@ -335,7 +335,40 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   overflow-y: auto;
-  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+  transition: background-color 220ms cubic-bezier(0.4, 0, 0.2, 1), color 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Smooth, synchronized transition across light and dark mode switches */
+html,
+body,
+.workspace-shell,
+.history-screen,
+.admin-console,
+.workspace-sidebar,
+.site-navbar,
+header,
+main,
+aside,
+nav,
+table,
+thead,
+tbody,
+tr,
+th,
+td,
+input,
+select,
+textarea,
+.card,
+[class*="bg-white"],
+[class*="dark:bg-zinc-"],
+[class*="bg-zinc-"],
+[class*="border-zinc-"],
+[class*="text-zinc-"] {
+  transition: background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+              color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Semantic Typography Utility Classes */
@@ -7642,14 +7675,28 @@ nextjs-portal,
   border-color: rgba(202, 138, 4, 0.50) !important;
 }
 
-/* Nav Item 3: Research History — Exact Logo Cyan/Teal (#01B4D4) */
+/* Nav Item 3: Research History & Server Audit Trail — Exact Logo Cyan/Teal (#01B4D4) */
 .workspace-sidebar .workspace-nav-history {
   background: rgba(1, 180, 212, 0.16) !important;
   border: 1px solid rgba(1, 180, 212, 0.40) !important;
   color: #6fe4f8 !important;
   padding-right: 56px !important;
 }
-.workspace-sidebar .workspace-nav-history svg {
+.workspace-sidebar .workspace-nav-audit {
+  background: rgba(1, 180, 212, 0.16) !important;
+  border: 1px solid rgba(1, 180, 212, 0.40) !important;
+  color: #6fe4f8 !important;
+  padding-right: 12px !important;
+  width: 100% !important;
+}
+.workspace-sidebar .workspace-nav-audit span {
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-size: 12.5px !important;
+}
+.workspace-sidebar .workspace-nav-history svg,
+.workspace-sidebar .workspace-nav-audit svg {
   width: 20px !important;
   height: 20px !important;
   stroke-width: 1.8 !important;
@@ -7657,13 +7704,15 @@ nextjs-portal,
   color: #01B4D4 !important;
   transition: color 150ms ease !important;
 }
-.workspace-sidebar .workspace-nav-history:hover {
+.workspace-sidebar .workspace-nav-history:hover,
+.workspace-sidebar .workspace-nav-audit:hover {
   background: rgba(1, 180, 212, 0.28) !important;
   border-color: rgba(1, 180, 212, 0.65) !important;
   box-shadow: 0 2px 12px rgba(1, 180, 212, 0.25) !important;
   color: #ffffff !important;
 }
-.workspace-sidebar .workspace-nav-history:hover svg {
+.workspace-sidebar .workspace-nav-history:hover svg,
+.workspace-sidebar .workspace-nav-audit:hover svg {
   color: #ffffff !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-history,
@@ -7672,8 +7721,17 @@ nextjs-portal,
   border-color: rgba(1, 148, 174, 0.45) !important;
   color: #007B91 !important;
 }
+:root:not(.dark) .workspace-sidebar .workspace-nav-audit,
+[data-theme="light"] .workspace-sidebar .workspace-nav-audit {
+  background: rgba(1, 180, 212, 0.12) !important;
+  border-color: rgba(1, 148, 174, 0.45) !important;
+  color: #007B91 !important;
+  padding-right: 12px !important;
+}
 :root:not(.dark) .workspace-sidebar .workspace-nav-history svg,
-[data-theme="light"] .workspace-sidebar .workspace-nav-history svg {
+[data-theme="light"] .workspace-sidebar .workspace-nav-history svg,
+:root:not(.dark) .workspace-sidebar .workspace-nav-audit svg,
+[data-theme="light"] .workspace-sidebar .workspace-nav-audit svg {
   color: #0194AE !important;
 }
 :root:not(.dark) .workspace-sidebar .sidebar-history-toggle-bar,
@@ -7685,11 +7743,13 @@ nextjs-portal,
 [data-collapsible="icon"] .workspace-sidebar .workspace-nav-new,
 [data-collapsible="icon"] .workspace-sidebar .workspace-nav-saved,
 [data-collapsible="icon"] .workspace-sidebar .workspace-nav-history,
+[data-collapsible="icon"] .workspace-sidebar .workspace-nav-audit,
 [data-collapsible="icon"] .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"],
 [data-collapsible="icon"] .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"],
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .workspace-nav-new,
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .workspace-nav-saved,
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .workspace-nav-history,
+[data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .workspace-nav-audit,
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"],
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] {
   width: 40px !important;
@@ -9762,7 +9822,7 @@ input.workspace-followup-input:active,
 .agflow-landing .site-navbar .landing-mobile-menu a { color: var(--text); }
 .agflow-landing .site-navbar .landing-search-trigger { min-height: 38px; }
 .agflow-landing :where(a,button,summary):focus-visible { outline: 2px solid var(--agent-executor); outline-offset: 3px; }
-.agflow-landing section[id] { scroll-margin-top: 24px; }
+.agflow-landing section[id] { scroll-margin-top: 84px; }
 
 .agflow-hero {
   position: relative;
@@ -10474,4 +10534,36 @@ input.workspace-followup-input:active,
   .agflow-agent-node,
   .agflow-lifecycle-stage { transition: none !important; transform: none !important; }
   .agflow-indicator-pulse { animation: none !important; }
+}
+
+/* Universal Smooth Theme Transition for Dark/Light Mode */
+html,
+body,
+.workspace-shell,
+.history-screen,
+.admin-console,
+.workspace-sidebar,
+.site-navbar,
+header,
+main,
+aside,
+nav,
+table,
+thead,
+tbody,
+tr,
+th,
+td,
+input,
+select,
+textarea,
+.card,
+[class*="bg-white"],
+[class*="dark:bg-zinc-"],
+[class*="border-zinc-"] {
+  transition: background-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 220ms cubic-bezier(0.4, 0, 0.2, 1),
+              color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+              fill 180ms ease,
+              stroke 180ms ease !important;
 }

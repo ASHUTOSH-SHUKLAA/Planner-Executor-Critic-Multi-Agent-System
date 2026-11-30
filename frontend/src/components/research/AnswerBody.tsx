@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ExternalLink, ShoppingCart, Globe } from "lucide-react";
+import { ExternalLink, ShoppingCart, Globe, X } from "lucide-react";
 import { SourceItem } from "@/lib/research-view-model";
 import { getProxiedImageUrl } from "@/lib/api";
 
@@ -24,56 +24,75 @@ export function AnswerBody({
     source: SourceItem;
     x: number;
     y: number;
+    flipAbove?: boolean;
   } | null>(null);
+
+  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isInsideCardRef = useRef<boolean>(false);
 
   // Automatically dismiss citation card on scroll, outside pointer down, or escape
   useEffect(() => {
     if (!hoveredCitation) return;
 
     const dismiss = () => {
+      isInsideCardRef.current = false;
       setHoveredCitation(null);
       onHoverDomain?.(null);
     };
 
-    // Auto-dismiss safety timer (3.5 seconds max)
-    const timer = setTimeout(dismiss, 3500);
-
-    // Dismiss immediately when pointer moves away from the active citation link
-    const handlePointerMove = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target?.closest?.('[data-citation-link="true"]')) {
-        dismiss();
-      }
-    };
-
     window.addEventListener("scroll", dismiss, { passive: true, capture: true });
-    window.addEventListener("pointerdown", dismiss, { passive: true });
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("blur", dismiss);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismiss();
     };
     window.addEventListener("keydown", handleKey);
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest?.('[data-citation-card="true"]') && !target?.closest?.('[data-citation-link="true"]')) {
+        dismiss();
+      }
+    };
+    window.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
-      clearTimeout(timer);
       window.removeEventListener("scroll", dismiss, { capture: true });
-      window.removeEventListener("pointerdown", dismiss);
-      window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("blur", dismiss);
       window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [hoveredCitation, onHoverDomain]);
 
-  // Helper to find source by URL or domain
-  const findSource = (urlOrDomain: string): SourceItem | undefined => {
+  // Helper to find source by URL, domain, or id
+  const findSource = (urlOrDomainOrId: string): SourceItem | undefined => {
     return sources.find(
       (s) =>
-        s.url.toLowerCase() === urlOrDomain.toLowerCase() ||
-        s.domain.toLowerCase() === urlOrDomain.toLowerCase() ||
-        (urlOrDomain.includes(s.domain.toLowerCase()) && s.domain.length > 3)
+        (s.id && s.id.toLowerCase() === urlOrDomainOrId.toLowerCase()) ||
+        s.url.toLowerCase() === urlOrDomainOrId.toLowerCase() ||
+        s.domain.toLowerCase() === urlOrDomainOrId.toLowerCase() ||
+        (urlOrDomainOrId.includes(s.domain.toLowerCase()) && s.domain.length > 3)
     );
   };
+
+  // Pre-process markdown to resolve [src_xxxx] tokens into interactive markdown links if matching sources exist
+  const processedMarkdown = React.useMemo(() => {
+    if (!markdown) return "";
+    if (!sources || sources.length === 0) return markdown;
+
+    const sourceMap = new Map<string, SourceItem>();
+    sources.forEach((s) => {
+      if (s.id) sourceMap.set(s.id.toLowerCase(), s);
+      if (s.domain) sourceMap.set(s.domain.toLowerCase(), s);
+    });
+
+    return markdown.replace(/\[(src_[a-zA-Z0-9_-]+)\](?!\()/g, (match, srcId) => {
+      const found = sourceMap.get(srcId.toLowerCase()) || sources.find((s) => s.id?.toLowerCase() === srcId.toLowerCase());
+      if (found && found.url) {
+        return `[${found.domain || srcId}](${found.url})`;
+      }
+      return match;
+    });
+  }, [markdown, sources]);
 
   return (
     <div
@@ -257,24 +276,40 @@ export function AnswerBody({
                     data-citation-link="true"
                     onMouseEnter={(e) => {
                       if (matchingSource) {
+                        if (closeTimerRef.current) {
+                          clearTimeout(closeTimerRef.current);
+                          closeTimerRef.current = null;
+                        }
                         const rect = e.currentTarget.getBoundingClientRect();
-                        setHoveredCitation({
-                          source: matchingSource,
-                          x: rect.left,
-                          y: rect.bottom,
-                        });
-                        onHoverDomain?.(matchingSource.domain);
+                        const flipAbove = typeof window !== "undefined" && rect.bottom + 170 > window.innerHeight && rect.top > 180;
+                        if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+                        hoverTimerRef.current = setTimeout(() => {
+                          setHoveredCitation({
+                            source: matchingSource,
+                            x: rect.left,
+                            y: flipAbove ? rect.top : rect.bottom,
+                            flipAbove,
+                          });
+                          onHoverDomain?.(matchingSource.domain);
+                        }, 160);
                       }
                     }}
                     onMouseLeave={() => {
-                      setHoveredCitation(null);
-                      onHoverDomain?.(null);
+                      if (hoverTimerRef.current) {
+                        clearTimeout(hoverTimerRef.current);
+                        hoverTimerRef.current = null;
+                      }
+                      closeTimerRef.current = setTimeout(() => {
+                        if (!isInsideCardRef.current) {
+                          setHoveredCitation(null);
+                          onHoverDomain?.(null);
+                        }
+                      }, 160);
                     }}
                     onClick={() => {
-                      setHoveredCitation(null);
-                      onHoverDomain?.(null);
-                    }}
-                    onBlur={() => {
+                      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+                      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+                      isInsideCardRef.current = false;
                       setHoveredCitation(null);
                       onHoverDomain?.(null);
                     }}
@@ -291,32 +326,60 @@ export function AnswerBody({
             },
           }}
         >
-          {markdown}
+          {processedMarkdown}
         </ReactMarkdown>
       </div>
 
       {/* Citation Popover / Hover Card */}
       {hoveredCitation && (
         <div
-          className="fixed z-50 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100"
+          data-citation-card="true"
+          onMouseEnter={() => {
+            isInsideCardRef.current = true;
+            if (closeTimerRef.current) {
+              clearTimeout(closeTimerRef.current);
+              closeTimerRef.current = null;
+            }
+          }}
+          onMouseLeave={() => {
+            isInsideCardRef.current = false;
+            setHoveredCitation(null);
+            onHoverDomain?.(null);
+          }}
+          className="fixed z-50 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 shadow-xl animate-in fade-in zoom-in-95 duration-100 select-none text-[var(--text)]"
           style={{
-            left: `${Math.min(window.innerWidth - 300, Math.max(16, hoveredCitation.x - 30))}px`,
-            top: `${Math.min(window.innerHeight - 150, Math.max(16, hoveredCitation.y + 8))}px`,
+            left: `${Math.min(typeof window !== "undefined" ? window.innerWidth - 300 : 200, Math.max(16, hoveredCitation.x - 20))}px`,
+            top: hoveredCitation.flipAbove
+              ? `${Math.max(16, hoveredCitation.y - 150)}px`
+              : `${Math.min(typeof window !== "undefined" ? window.innerHeight - 150 : 600, hoveredCitation.y + 8)}px`,
           }}
         >
-          <div className="flex items-center gap-2 mb-1.5">
-            {hoveredCitation.source.faviconUrl ? (
-              <img
-                src={hoveredCitation.source.faviconUrl}
-                alt=""
-                className="h-3.5 w-3.5 rounded-xs shrink-0 object-contain"
-              />
-            ) : (
-              <Globe className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
-            )}
-            <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)] truncate">
-              {hoveredCitation.source.domain}
-            </span>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              {hoveredCitation.source.faviconUrl ? (
+                <img
+                  src={hoveredCitation.source.faviconUrl}
+                  alt=""
+                  className="h-3.5 w-3.5 rounded-xs shrink-0 object-contain"
+                />
+              ) : (
+                <Globe className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+              )}
+              <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)] truncate">
+                {hoveredCitation.source.domain}
+              </span>
+            </div>
+            <button
+              onClick={() => {
+                isInsideCardRef.current = false;
+                setHoveredCitation(null);
+                onHoverDomain?.(null);
+              }}
+              className="text-[var(--text-muted)] hover:text-[var(--text)] p-0.5 rounded cursor-pointer"
+              title="Dismiss"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
           <p className="text-xs font-semibold text-[var(--text)] line-clamp-2 leading-snug mb-1">
             {hoveredCitation.source.title}
@@ -326,10 +389,20 @@ export function AnswerBody({
               &quot;{hoveredCitation.source.snippet}&quot;
             </p>
           )}
-          <div className="flex items-center gap-1 text-[10px] text-[var(--accent)] font-medium">
+          <a
+            href={hoveredCitation.source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              isInsideCardRef.current = false;
+              setHoveredCitation(null);
+              onHoverDomain?.(null);
+            }}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+          >
             <span>View source</span>
             <ExternalLink className="h-2.5 w-2.5" />
-          </div>
+          </a>
         </div>
       )}
     </div>

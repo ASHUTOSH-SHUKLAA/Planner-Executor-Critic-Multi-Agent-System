@@ -745,7 +745,8 @@ class ProductImageSearchTool(BaseTool):
             t for t in tokens
             if t != brand and (len(t) >= 2 or t.isdigit() or t in {"i", "ii", "iii", "iv", "v", "vi"})
         ]
-        has_model_match = any(re.search(rf"\b{re.escape(tok)}\b", combined) for tok in model_tokens)
+        matched_model_tokens = [tok for tok in model_tokens if re.search(rf"\b{re.escape(tok)}\b", combined)]
+        has_model_match = len(matched_model_tokens) > 0
 
         has_cat_match = False
         if category and category in CATEGORY_KEYWORDS:
@@ -764,14 +765,14 @@ class ProductImageSearchTool(BaseTool):
             elif re.search(rf"\b{brand}\b", combined):
                 score += 15.0
 
-        # 8. Model token matching & required key boost
+        # 8. Model token matching & required key boost (proportional to matched tokens)
         if query_req and any(re.search(rf"\b{re.escape(rq)}\b", combined.replace("\u03b1", "a")) for rq in query_req):
             score += 35.0
 
         if has_model_match:
-            score += 25.0
+            score += min(45.0, len(matched_model_tokens) * 15.0)
         elif model_tokens:
-            score -= 20.0
+            score -= 25.0
 
         # 9. Category presence boost
         if has_cat_match:
@@ -799,8 +800,12 @@ class ProductImageSearchTool(BaseTool):
             if pos in combined:
                 score += 2.0
 
-        # 12. Negative keywords (accessories, repair parts, comparisons)
-        for neg in ["vs", "versus", "comparison", "best of", "roundup", "sleeve", "case", "cover", "charger", "adapter", "battery replacement", "cable", "repair", "manual"]:
+        # 12. Negative keywords (accessories, repair parts, comparisons, editorial banners)
+        for neg in [
+            "vs", "versus", "comparison", "best of", "roundup", "top 10", "top 5",
+            "sleeve", "case", "cover", "charger", "adapter", "battery replacement",
+            "cable", "repair", "manual", "infographic", "poster", "banner", "price list"
+        ]:
             if neg in title_lower:
                 score -= 15.0
 
@@ -1119,6 +1124,8 @@ class ProductImageSearchTool(BaseTool):
             )
             if resp.status_code == 200:
                 data = resp.json()
+                best_item: Optional[Dict[str, Any]] = None
+                best_score = 34.9
                 for item in data.get("images", []):
                     img_u = item.get("imageUrl")
                     title = item.get("title", "")
@@ -1135,14 +1142,17 @@ class ProductImageSearchTool(BaseTool):
                         continue
 
                     score = self._score_candidate(title, img_u, link, brand, tokens or [], category)
-                    if score >= 25.0:
-                        return {
+                    if score > best_score:
+                        best_score = score
+                        best_item = {
                             "score": score,
                             "title": title,
                             "image_url": upgrade_image_resolution(img_u),
                             "source_url": link,
                             "domain": domain or "google.serper.dev",
                         }
+                if best_item:
+                    return best_item
         except Exception:
             pass
 
@@ -1277,19 +1287,6 @@ class ProductImageSearchTool(BaseTool):
             openverse_item = self._fetch_openverse_image(clean_name, brand, category)
             if openverse_item:
                 results.insert(0, openverse_item)
-
-        # Tier 5: Canonical high-resolution verified category fallback
-        if not results and category and category in CANONICAL_CATEGORY_FALLBACKS:
-            pool = CANONICAL_CATEGORY_FALLBACKS[category]
-            idx = abs(hash(clean_name)) % len(pool)
-            fallback_noun = CATEGORY_CANONICAL_NOUNS.get(category, category).title()
-            results.append({
-                "score": 20.0,
-                "title": f"{clean_name} ({fallback_noun})",
-                "image_url": pool[idx],
-                "source_url": "https://commons.wikimedia.org",
-                "domain": "wikimedia.org",
-            })
 
         if results:
             for item in results:

@@ -13,7 +13,10 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && isAdmin) {
-      router.replace("/admin");
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      if (!params?.get("workflow_id")) {
+        router.replace("/admin");
+      }
     }
   }, [isLoading, isAuthenticated, isAdmin, router]);
 

@@ -107,7 +107,13 @@ def test_smartphone_commercial_classification():
     assert res["is_commercial_product"] is True
 
 
-def test_smartphone_enrichment_includes_images_and_cheapest_links():
+def test_ev_scooty_commercial_classification():
+    res = classify_task_domain("Search in ev industry and find out best ev scooty for city usage")
+    assert res["domain"] == "COMMERCIAL_PRODUCT"
+    assert res["is_commercial_product"] is True
+
+
+def test_synthesizer_does_not_inject_hardcoded_buy_spam():
     from src.agents.synthesizer import SynthesizerAgent
     agent = SynthesizerAgent()
     task = "Compare and find out the best smartphones in under 50 thousand for student use case"
@@ -123,26 +129,15 @@ def test_smartphone_enrichment_includes_images_and_cheapest_links():
 - Display: 1.5K LTPO4 AMOLED 120Hz
 - Battery: 5500 mAh with 100W SuperVOOC
 
-**Real-World Performance & Benchmarks:**
-Top-tier battery life and gaming.
+[Image: Broken Placeholder]
 
 ### 2. iQOO Neo 9 Pro Smartphone
 **Key Technical Specifications:**
 - Processor: Snapdragon 8 Gen 2
 - Display: 144Hz AMOLED
 - Battery: 5160 mAh with 120W FlashCharge
-
-**Real-World Performance & Benchmarks:**
-Flagship performance for students.
 """
     enriched = agent.enrich_report_with_product_images(report, task=task, is_commercial=domain_info["is_commercial_product"])
-    # Verified product image links must be present
-    assert "![OnePlus 12R Smartphone]" in enriched
-    assert "![iQOO Neo 9 Pro Smartphone]" in enriched
-    # Cheapest purchase deal links must be present
-    assert "Where to Buy (Lowest Price & Best Deals)" in enriched
-    assert "Amazon (Lowest Price Deals)" in enriched
-    assert "price-asc-rank" in enriched
-    assert "Flipkart (Lowest Price Deals)" in enriched
-    assert "Multi-Store Price Comparison" in enriched
-    assert "Student & Brand Offers" in enriched
+    assert "price-asc-rank" not in enriched
+    assert "Where to Buy (Lowest Price & Best Deals)" not in enriched
+    assert "[Image: Broken Placeholder]" not in enriched

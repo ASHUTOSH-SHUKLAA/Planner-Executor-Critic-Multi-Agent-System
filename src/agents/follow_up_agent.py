@@ -97,40 +97,31 @@ def extract_listed_candidates(report_text: str) -> List[str]:
     return candidates
 
 
-def generate_cheap_purchase_block(product_name: str, brand: Optional[str] = None, category: Optional[str] = None, price: Optional[str] = None) -> str:
+def generate_cheap_purchase_block(
+    product_name: str,
+    brand: Optional[str] = None,
+    category: Optional[str] = None,
+    price: Optional[str] = None,
+    known_sources: Optional[List[Dict[str, Any]]] = None,
+) -> str:
     """
-    Generates verified, clickable ordering links showing the cheapest / best price options
-    and store availability for commercial products (mobile phones, washing machines, laptops, etc.).
-    Guarantees links point to price-sorted and discount deal listings.
+    Generates verified, clickable ordering links using resolved real product URLs.
     """
-    encoded = urllib.parse.quote_plus(product_name)
-    brand_prefix = f"{brand} " if brand and brand.lower() not in product_name.lower() else ""
-
-    price_line = f"> - **Lowest Price Available:** **{price}** *(Verified Lowest Online Offer)*\n" if price else ""
-
-    if category == "car":
-        official_query = urllib.parse.quote_plus(f"{brand_prefix}{product_name} official test drive booking website")
-        return (
-            f"> 🛒 **Where to Buy (Lowest Price & Test Drive):**\n"
-            f"{price_line}"
-            f"> - **Base / Lowest Price Model:** [Check Base Variant & On-Road Price on CarDekho](https://www.cardekho.com/search?q={encoded})\n"
-            f"> - **Dealer Discounts & Quotes:** [Compare Best Dealer Offers on CarWale](https://www.carwale.com/search/?q={encoded})\n"
-            f"> - **Official Portal:** [Book Test Drive & View Dealerships](https://www.google.com/search?q={official_query})"
-        )
-    else:
-        amazon_cheap_url = f"https://www.amazon.in/s?k={encoded}&s=price-asc-rank"
-        flipkart_cheap_url = f"https://www.flipkart.com/search?q={encoded}&sort=price_asc"
-        deals_compare_url = f"https://www.google.com/search?q={encoded}+buy+online+cheapest+price+best+deals"
-        croma_url = f"https://www.croma.com/searchB?q={encoded}"
-        reliance_url = f"https://www.reliancedigital.in/search?q={encoded}"
-
-        return (
-            f"> 🛒 **Where to Buy (Lowest Price & Best Deals):**\n"
-            f"{price_line}"
-            f"> - **Amazon (Lowest Price Deals):** [Find Lowest Price & Verified Offers on Amazon India]({amazon_cheap_url})\n"
-            f"> - **Flipkart (Lowest Price Deals):** [Find Cheapest Offers on Flipkart]({flipkart_cheap_url})\n"
-            f"> - **Multi-Store Price Comparison:** [Compare Lowest Price Across Stores]({deals_compare_url}) | [Croma Deals]({croma_url}) | [Reliance Digital]({reliance_url})"
-        )
+    from src.tools.product_links import resolve_product_links, format_purchase_block
+    resolved = resolve_product_links(
+        product_name,
+        brand=brand,
+        category=category,
+        known_sources=known_sources,
+        live_lookup=True,
+    )
+    return format_purchase_block(
+        clean_title=product_name,
+        brand=brand,
+        category=category,
+        price=price,
+        resolved_links=resolved,
+    )
 
 
 class FollowUpAgent:
@@ -349,62 +340,23 @@ Please provide an exhaustive, authoritative follow-up answer strictly comparing 
                 if len(suggested_questions) >= 3:
                     break
 
-        # 8. Resolve winning candidate from the listed ones to attach image and purchase links
+        # 8. Resolve winning candidate from the listed ones
         winning_candidate = None
         if listed_candidates:
-            # Check which listed candidate appears earliest in the answer or is declared winner
             for cand in listed_candidates:
                 if re.search(r'\b' + re.escape(cand) + r'\b', enriched_answer, re.IGNORECASE):
                     winning_candidate = cand
                     break
-            if not winning_candidate and listed_candidates:
+            if not winning_candidate:
                 winning_candidate = listed_candidates[0]
 
-        # 9. Post-process answer: Embed verified image for the winning product from the list
-        if winning_candidate and not ("![" in enriched_answer and "](" in enriched_answer):
-            try:
-                cat_hint = "smartphone" if "phone" in task.lower() else ("laptop" if "laptop" in task.lower() else None)
-                winner_img = search_product_image(winning_candidate, category_hint=cat_hint)
-                if winner_img:
-                    # Insert image right after first heading or at the top
-                    if "\n## " in enriched_answer:
-                        parts = enriched_answer.split("\n## ", 1)
-                        enriched_answer = f"{parts[0]}\n\n![{winning_candidate}]({winner_img})\n\n## {parts[1]}"
-                    elif "\n# " in enriched_answer:
-                        parts = enriched_answer.split("\n# ", 1)
-                        enriched_answer = f"{parts[0]}\n\n![{winning_candidate}]({winner_img})\n\n# {parts[1]}"
-                    else:
-                        enriched_answer = f"![{winning_candidate}]({winner_img})\n\n{enriched_answer}"
-            except Exception as e:
-                console.print(f"[dim yellow]Could not attach winning product image: {e}[/dim yellow]")
-
-        # 10. Post-process answer: Add Where to Buy links ONLY if commercial
-        if is_commercial and winning_candidate:
-            has_links = bool(
-                re.search(r'\[.*?\]\(https?://[^)]*(?:amazon|flipkart|croma|reliancedigital|cardekho|carwale|bestbuy|walmart)[^)]*\)', enriched_answer, re.IGNORECASE)
-            )
-            if not has_links:
-                from src.agents.synthesizer import extract_lowest_price_from_block
-                cand_price = extract_lowest_price_from_block(enriched_answer)
-                p_block = generate_cheap_purchase_block(winning_candidate, price=cand_price)
-                enriched_answer = f"{enriched_answer}\n\n---\n{p_block}"
-        elif not is_commercial:
-            # Clean any accidental purchase links
-            lines = enriched_answer.splitlines()
-            cleaned = []
-            skip = False
-            for line in lines:
-                lower = line.lower()
-                if any(m in lower for m in ["where to buy", "where to order", "order on amazon", "order on flipkart"]):
-                    skip = True
-                    continue
-                if skip:
-                    if line.strip().startswith(">") or any(s in lower for s in ["amazon.in", "flipkart.com", "croma.com", "reliancedigital.in"]):
-                        continue
-                    else:
-                        skip = False
-                cleaned.append(line)
-            enriched_answer = "\n".join(cleaned)
+        # Strip any literal [Image: ...] placeholders the LLM may have written
+        enriched_answer = re.sub(
+            r"^\s*\[Image:\s*[^\]]+\]\s*$\n?",
+            "",
+            enriched_answer,
+            flags=re.IGNORECASE | re.MULTILINE,
+        )
 
         return {
             "answer": enriched_answer,

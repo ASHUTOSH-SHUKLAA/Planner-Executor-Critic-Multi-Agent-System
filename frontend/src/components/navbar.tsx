@@ -77,7 +77,7 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
   return (
     <>
       <header className="site-navbar sticky top-0 z-40 w-full border-b border-[#dce2ee] dark:border-[#303b58] bg-[#f4f6fb]/90 dark:bg-[#0c1120]/90 backdrop-blur-md transition-colors duration-150">
-        <div className="w-full max-w-[1600px] mx-auto flex h-16 items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-16">
+        <div className="w-full max-w-[1320px] mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Official Synora brand */}
           <Link href="/" className="inline-flex items-center gap-2.5 group my-auto">
             <BrandMark className="h-9 w-9 shrink-0 group-hover:scale-105 transition-transform my-auto" />

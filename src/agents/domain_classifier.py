@@ -212,7 +212,7 @@ def classify_task_domain(task: str) -> Dict[str, Any]:
         r"\b(smartwatches?|smartwatch(?:es)?|fitness trackers?)\b",
         r"\b(cameras?|dslr|mirrorless|action cameras?|gopro)\b",
         r"\b(televisions?|tvs?|oled\s+tv|qled\s+tv)\b",
-        r"\b(electric vehicles?|ev cars?|cars?|suvs?|sedans?|scooters?|electric scooters?)\b",
+        r"\b(electric vehicles?|ev cars?|cars?|suvs?|sedans?|scooters?|scooty|scooties|electric scooters?|two-?wheelers?|bikes?|motorcycles?)\b",
     ]
     is_consumer_product = any(re.search(p, t) for p in consumer_product_patterns)
 
@@ -245,7 +245,7 @@ def classify_task_domain(task: str) -> Dict[str, Any]:
                 "Deep-Dive Technical Breakdown per Model (Key Specs, Real-World Benchmarks, Trade-offs)",
                 "Total Cost of Ownership, Warranty, and Reliability Outlook",
                 "Definitive Segmented Recommendations & Decision Framework",
-                "Where to Order Online & Store Availability Links",
+                "Verified Official Pricing & Source Links",
             ],
             "forbidden_elements": [],
         }
@@ -358,7 +358,7 @@ def classify_task_domain(task: str) -> Dict[str, Any]:
                 "Deep-Dive Technical Breakdown per Model (Key Specs, Real-World Benchmarks, Trade-offs)",
                 "Total Cost of Ownership, Warranty, and Reliability Outlook",
                 "Definitive Segmented Recommendations & Decision Framework",
-                "Where to Order Online & Store Availability Links",
+                "Verified Official Pricing & Source Links",
             ],
             "forbidden_elements": [],
         }
