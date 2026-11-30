@@ -8780,22 +8780,15 @@ nextjs-portal,
   }
 }
 
-/* Carry the home workspace rhythm through the remaining application routes. */
-.admin-console {
-  width: min(100%, 1280px) !important;
-  max-width: 1280px !important;
-  margin-inline: auto !important;
-  gap: 28px !important;
-  padding: 32px 24px 48px !important;
-  font-family: inherit;
-}
-
+/* Responsive, spacious layout for admin console and history screen */
+.admin-console,
 .history-screen {
-  width: min(100%, 1200px) !important;
-  max-width: 1200px !important;
+  width: 100% !important;
+  max-width: 1680px !important;
   margin-inline: auto !important;
-  gap: 24px !important;
-  padding: 28px 24px 40px !important;
+  box-sizing: border-box !important;
+  padding: clamp(52px, 6.5vh, 72px) clamp(24px, 4vw, 56px) 64px !important;
+  gap: 28px !important;
   font-family: inherit;
 }
 
@@ -9019,7 +9012,7 @@ nextjs-portal,
   .admin-console,
   .history-screen {
     gap: 20px !important;
-    padding: 20px 16px 32px !important;
+    padding: 36px 16px 40px !important;
   }
 
   .admin-console> :first-child {
@@ -9548,9 +9541,12 @@ input.workspace-followup-input:active,
 
 .history-screen,
 .admin-console {
-  width: min(100%, 1320px) !important;
-  padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 36px) !important;
-  gap: clamp(20px, 2.5vw, 30px) !important;
+  width: 100% !important;
+  max-width: 1680px !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+  padding: clamp(52px, 6.5vh, 72px) clamp(24px, 4vw, 56px) 64px !important;
+  gap: clamp(24px, 2.5vw, 32px) !important;
 }
 
 .history-screen > :first-child,
@@ -9702,7 +9698,7 @@ input.workspace-followup-input:active,
 @media (max-width: 640px) {
   .history-screen,
   .admin-console {
-    padding: 18px 14px 28px !important;
+    padding: 36px 16px 40px !important;
     gap: 20px !important;
   }
 

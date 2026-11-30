@@ -203,7 +203,7 @@ export default function AdminPage() {
           onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <main className="admin-console flex-1 w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-12 pt-8 sm:pt-10 pb-12 flex flex-col gap-8">
+          <main className="admin-console flex-1 w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-12 pt-12 sm:pt-16 pb-16 flex flex-col gap-8">
         {/* Header - Clean text-only title and description */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-zinc-200 dark:border-zinc-800/80 pb-6">
           <div>

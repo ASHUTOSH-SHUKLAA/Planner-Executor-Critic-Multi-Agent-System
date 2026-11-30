@@ -194,7 +194,7 @@ export default function HistoryPage() {
           savedReportsCount={savedReports.length}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <main className="history-screen flex-1 w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 pt-8 sm:pt-10 pb-12 flex flex-col gap-6">
+          <main className="history-screen flex-1 w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-12 pt-12 sm:pt-16 pb-16 flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#dce2ee] dark:border-[#303b58] pb-5">
           <div>
@@ -364,16 +364,16 @@ export default function HistoryPage() {
             </div>
 
             {/* Desktop / Tablet Table (Hidden on < sm screens) */}
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-[#1b2235] dark:text-[#ffffff]">
-                <thead className="bg-[#eef1f8] dark:bg-[#1b2438] border-b border-[#dce2ee] dark:border-[#303b58] text-[11px] font-semibold uppercase tracking-wider text-[#626b82] dark:text-[#a9b2c6]">
+            <div className="hidden sm:block overflow-x-auto w-full">
+              <table className="w-full text-left text-xs text-[#1b2235] dark:text-[#ffffff] border-collapse table-fixed min-w-[760px]">
+                <thead className="bg-[#eef1f8] dark:bg-[#1b2438] border-b border-[#dce2ee] dark:border-[#303b58] text-[11px] font-bold uppercase tracking-wider text-[#626b82] dark:text-[#a9b2c6]">
                   <tr>
-                    <th className="py-3.5 px-4 sm:px-6">Objective</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4">Tokens</th>
-                    <th className="py-3.5 px-4">Cost (USD)</th>
-                    <th className="py-3.5 px-4">Created At</th>
-                    <th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+                    <th scope="col" className="py-3.5 px-4 sm:px-6 w-[44%]">Objective</th>
+                    <th scope="col" className="py-3.5 px-4 w-[12%]">Status</th>
+                    <th scope="col" className="py-3.5 px-4 w-[11%]">Tokens</th>
+                    <th scope="col" className="py-3.5 px-4 w-[11%]">Cost (USD)</th>
+                    <th scope="col" className="py-3.5 px-4 w-[11%]">Created At</th>
+                    <th scope="col" className="py-3.5 px-4 sm:px-6 text-right w-[11%]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#dce2ee] dark:divide-[#303b58]">
@@ -383,8 +383,8 @@ export default function HistoryPage() {
                       onClick={() => router.push(`/?workflow_id=${wf.workflow_id}`)}
                       className="hover:bg-[#f4f6fb] dark:hover:bg-[#1b2438] transition-colors cursor-pointer group"
                     >
-                      <td className="py-4 px-4 sm:px-6 max-w-xl font-medium text-[#1b2235] dark:text-[#ffffff]">
-                        <div className="line-clamp-2 group-hover:text-[#6259b5] dark:group-hover:text-[#c6c2fa] transition-colors">{wf.task}</div>
+                      <td className="py-4 px-4 sm:px-6 font-medium text-[#1b2235] dark:text-[#ffffff] align-middle">
+                        <div className="line-clamp-2 leading-snug break-words group-hover:text-[#6259b5] dark:group-hover:text-[#c6c2fa] transition-colors">{wf.task}</div>
                         <div className="text-[10px] text-[#626b82] font-mono mt-0.5">
                           ID: {wf.workflow_id}
                         </div>
