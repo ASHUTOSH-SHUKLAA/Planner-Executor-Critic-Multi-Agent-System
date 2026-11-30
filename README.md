@@ -1,278 +1,138 @@
-# Synora: Autonomous AI Research Platform
+# Synora: Autonomous Multi-Agent Deep Research Platform
 
-> **A Production-Grade Multi-Agent Research Platform Powered by Coordinated Intelligence**  
-> Decomposes complex inquiries into validated Directed Acyclic Graphs (DAGs), gathers ground-truth evidence across live sources, enforces adversarial 3-axis quality gating, and synthesizes publication-grade deliverables with traceable citations.
+> **An Observable, DAG-Scheduled Five-Agent Research Platform**  
+> Decomposes complex research objectives into Directed Acyclic Graphs (DAGs), gathers live web evidence with citations, enforces 3-axis Critic quality gating with bounded recovery, and synthesizes structured reports with on-the-fly PDF export.
 
-[![Live Application](https://img.shields.io/badge/Live_Demo-synora--plum.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://synora-plum.vercel.app/)
-[![Next.js 16](https://img.shields.io/badge/Frontend-Next.js_16-black?style=for-the-badge&logo=next.js&logoColor=white)](https://synora-plum.vercel.app/)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Google Gemini](https://img.shields.io/badge/LLM-Gemini_3.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL_16-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Backend Tests](https://img.shields.io/badge/Pytest-59_Passed-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
-[![Frontend Tests](https://img.shields.io/badge/Frontend_Tests-97_Passed-brightgreen?style=for-the-badge&logo=jest&logoColor=white)](frontend/scripts/)
-
----
-
-## 🌐 Live Production Deployment
-
-- **Frontend Application (Vercel):** [https://synora-plum.vercel.app/](https://synora-plum.vercel.app/)
-- **Backend Architecture:** FastAPI Web Service & Python Multi-Agent Engine on [Render](https://render.com)
-- **Database Engine:** Managed PostgreSQL 16 (Production) with SQLite automatic fallback (Local Dev)
-- **CI/CD Pipeline:** Automated GitHub Actions testing and validation workflow (`.github/workflows/ci-cd.yml`)
+[![Next.js 16](https://img.shields.io/badge/Frontend-Next.js_16-black?style=for-the-badge&logo=next.js&logoColor=white)](frontend/)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](src/api/main.py)
+[![Google Gemini](https://img.shields.io/badge/LLM-Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)](src/llm/gemini_provider.py)
+[![PostgreSQL / SQLite](https://img.shields.io/badge/Database-Postgres_16_%2F_SQLite-336791?style=for-the-badge&logo=postgresql&logoColor=white)](src/api/database.py)
+[![Backend Tests](https://img.shields.io/badge/Pytest-65_Offline_Passed_%2B_4_Live-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![Frontend Checks](https://img.shields.io/badge/Frontend_Checks-123_Passed-brightgreen?style=for-the-badge&logo=node.js&logoColor=white)](frontend/scripts/)
 
 ---
 
-## 📖 System Overview
+## Problem Statement
 
-**Synora** is an autonomous, observable, and resilient research platform engineered to eliminate monolithic prompting failures (hallucination cascades, context window saturation, silent omission) through a formal Finite State Machine (FSM) coordinating 5 specialized agent roles:
-
-1. **Planner Agent:** Decomposes complex research objectives into structured Directed Acyclic Graphs (DAGs) with 3–7 discrete steps and topological dependency ordering.
-2. **Executor Agent:** Concurrently executes plan steps with scoped ancestor context, querying real-time web search tools and extracting ground-truth source evidence.
-3. **Critic Agent:** Conducts adversarial audits across correctness, completeness, and relevance thresholds ($\ge 0.70$), detecting factual hallucinations and triggering bounded self-correction.
-4. **Dynamic Re-Planner:** Mutates remaining steps upon repeated execution failure (max 2 retries, max 2 replans) while preserving verified passed steps.
-5. **Synthesizer Agent:** Aggregates approved step deliverables, master comparison tables, and deduplicated citations into an executive report with on-the-fly PDF and Markdown export.
-6. **Role Governance:** Strict role segregation between **Researchers** (operational research execution, report viewing, follow-up threads) and **Administrators** (user registry, token expenditure telemetry, security audit trail).
-7. **Passwordless OTP Authentication:** Eliminates password vulnerabilities via 6-digit cryptographic email verification codes and disposable email platform rejection.
-
-For full architectural blueprints, diagrams, and entry point mappings, see **[`ARCHITECTURE.md`](ARCHITECTURE.md)** and the **[`Enterprise_MultiAgent_Orchestrator_PRD_v2.0.md`](Enterprise_MultiAgent_Orchestrator_PRD_v2.0.md)**.
+Single-prompt LLM research workflows suffer from context window saturation, hallucinated citations, linear execution bottlenecks, and lack of intermediate verification. **Synora** addresses these failure modes by coordinating five specialized agents over a shared `WorkflowState` DAG with live search grounding, bounded Critic/Replanner recovery, and real-time Server-Sent Events (SSE) observability.
 
 ---
 
-## 🎯 Architecture Diagram
+## Five-Agent Architecture
+
+Synora coordinates five core agents implemented in `src/agents/` (supported by `domain_classifier.py` and `follow_up_agent.py`):
+
+1. **Planner Agent (`src/agents/planner.py`)**: Decomposes the user's natural-language objective into a `Plan` of `PlanStep` nodes with `dependencies`, `requires_research`, and `search_query` fields.
+2. **Executor Agent (`src/agents/executor.py`)**: Executes each step with scoped ancestor dependency context (`build_dependency_context()`), queries live web search (`WebSearchTool`), extracts `SourceCitation` records, and produces a structured `StepOutput`.
+3. **Critic Agent (`src/agents/critic.py`)**: Audits each `StepOutput` across three `0.0–1.0` dimensions—**Correctness**, **Completeness**, and **Relevance**—and deterministically forces `REJECT` if `min(scores) < 0.60` (`pass_threshold = 0.60`).
+4. **Dynamic Replanner Agent (`src/agents/replanner.py`)**: Restructures the remaining DAG when a step exhausts its retry budget (`max_step_retries = 1`, `max_workflow_replans = 1`), preserving already `PASSED` step outputs.
+5. **Synthesizer Agent (`src/agents/synthesizer.py`)**: Compiles step deliverables and verified sources into a structured Markdown report and enriches numbered contenders with live-searched imagery (`src/tools/image_search.py`).
+
+---
+
+## Architecture Diagram
 
 ```mermaid
 flowchart TD
-    subgraph Client_Layer["Client & Edge Layer (Vercel)"]
-        UI["Next.js 16 Web Application\n(synora-plum.vercel.app)"]
-    end
-
-    subgraph API_Layer["API & Ingestion Layer (FastAPI on Render)"]
-        API["FastAPI /api/workflows/run-stream\n(JWT Auth + SSE Streaming)"]
-        Health["Deep Health Check /api/health\n(PostgreSQL + Redis telemetry)"]
-    end
-
-    subgraph Agent_Orchestrator["Autonomous Multi-Agent Orchestrator"]
-        Planner["Planner Agent\n(DAG Decomposition)"]
-        TopoValidate{"Topological Sort\n& Cycle Check"}
-        BatchEngine["Wave Scheduler\n(Parallel Execution)"]
-        Executor["Executor Agent\n(Live Web Search & Extraction)"]
-        Critic["Critic Agent\n(3-Axis Quality Gating >= 0.70)"]
-        Replanner["Dynamic Re-Planner\n(Plan Mutation)"]
-        Synthesizer["Synthesizer Agent\n(Report Synthesis & Citations)"]
-    end
-
-    subgraph Storage_Layer["Persistence Layer"]
-        Postgres[("Render Postgres / SQLite\n(Users, Workflows, Audit Logs)")]
-        PDFGen["ReportLab PDF Generator\n(On-The-Fly In-Memory Export)"]
-    end
-
-    UI -->|HTTPS / JWT Auth| API
-    API --> Planner
-    Planner --> TopoValidate
-    TopoValidate -->|Acyclic Graph| BatchEngine
-    BatchEngine --> Executor
-    Executor --> Critic
-    Critic -->|Pass >= 0.70| BatchEngine
-    Critic -->|Reject < 0.70| Replanner
-    Replanner --> BatchEngine
-    BatchEngine -->|All Steps Passed| Synthesizer
-    Synthesizer -->|Final Report & Citations| API
-    API -->|Save Checkpoints| Postgres
-    API -->|Real-time SSE Stream| UI
-    API --> PDFGen
+    UI["Next.js 16 Frontend\n(Research Workspace, History, Admin)"] -->|JWT / HTTPS| API["FastAPI Backend\n(/api/workflows/run-stream SSE)"]
+    API --> Planner["1. PlannerAgent\n(Plan & PlanStep DAG)"]
+    Planner --> Wave["Topological Wave Scheduler\n(get_executable_steps_batch)"]
+    Wave -->|asyncio.gather + asyncio.to_thread| Executor["2. ExecutorAgent\n(Serper / DuckDuckGo Search)"]
+    Executor --> Critic["3. CriticAgent\n(Correctness, Completeness, Relevance >= 0.60)"]
+    Critic -->|PASS| Wave
+    Critic -->|REJECT, retry < 1| Executor
+    Critic -->|REJECT, retries exhausted & replans < 1| Replanner["4. ReplannerAgent\n(Preserves PASSED steps)"]
+    Replanner --> Wave
+    Wave -->|All Steps PASSED| Synthesizer["5. SynthesizerAgent\n(Report + Verified Citations + Images)"]
+    Synthesizer --> DB[("PostgreSQL 16 / SQLite")]
+    API --> PDF["ReportLab PDF Generator\n(/api/workflows/{id}/download?format=pdf)"]
+    API -.->|Optional| Redis["Redis Queue & Pub/Sub\n(src/queue/)"]
 ```
 
 ---
 
-## 🧭 System Entry Points
+## Key Platform Capabilities
 
-| Layer | Entry File | Protocol / Port | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Frontend Web** | [`frontend/src/app/page.tsx`](frontend/src/app/page.tsx) | HTTPS / Port `3000` | Next.js 16 App Router interface: Live landing, search composer, and live research workspace canvas. |
-| **Backend API** | [`src/api/main.py`](src/api/main.py) | HTTP / Port `8000` | FastAPI server bootstrap, CORS hardening, router registration, OpenAPI/Swagger docs (`/docs`). |
-| **Agent Triad Orchestrator** | [`src/orchestrator/engine.py`](src/orchestrator/engine.py) | Python Engine | Orchestrates Planner-Executor-Critic-Synthesizer state machine and self-correction. |
-| **Background Worker** | [`src/queue/worker.py`](src/queue/worker.py) | Background Process | Render Background Worker executing multi-agent DAGs independently of HTTP client connections. |
-| **Redis Job Queue** | [`src/queue/manager.py`](src/queue/manager.py) | Redis Pub/Sub | Asynchronous research task queuing and real-time execution event broadcasting. |
-| **Dual Database Adapter** | [`src/api/database.py`](src/api/database.py) | PostgreSQL / SQLite | Connection-pooled PostgreSQL engine with automatic local SQLite fallback for tests. |
-| **PDF Export Engine** | [`src/tools/pdf_generator.py`](src/tools/pdf_generator.py) | HTTP Endpoint | ReportLab publication-grade PDF generator with verified citations and metadata. |
-| **Research History** | [`frontend/src/app/history/page.tsx`](frontend/src/app/history/page.tsx) | Browser View | Interactive research thread archive with instant reload, thread deletion, and search filtering. |
-| **Admin Governance Console** | [`frontend/src/app/admin/page.tsx`](frontend/src/app/admin/page.tsx) | Browser View | Administrative dashboard for user management, system-wide workflows, and server audit logs. |
+- **DAG Wave Concurrency**: `OrchestrationEngine.run_parallel_async()` (`src/orchestrator/engine.py`) identifies ready steps via `get_executable_steps_batch()` and runs independent steps concurrently with `asyncio.gather()`, offloading blocking I/O via `asyncio.to_thread()` and guarding shared `WorkflowState` writes with `asyncio.Lock()`.
+- **Gemini Model Failover**: `GeminiProvider` (`src/llm/gemini_provider.py`) integrates with `google-genai` (`v1beta`, `25s` timeout) and automatically fails over across `gemini-3.5-flash-lite`, `gemini-3.5-flash`, and `gemini-3-flash-preview` on `429`/`503`/`500`/`404`/timeout errors, plus schema-mode fallback on `400` errors.
+- **Web Search & Citations**: `WebSearchTool` (`src/tools/search.py`) queries Serper (`SERPER_API_KEY`, `gl="in"`) as primary when configured and falls back to DuckDuckGo Lite / HTML. Inline `[src_...]` tokens resolve to interactive citation popovers in `AnswerBody.tsx` and clickable numbered references in PDFs.
+- **Auth & Role Governance**: `src/api/auth.py` supports password login (`bcrypt`), 6-digit email OTP verification, and Google OAuth 2.0 (`JWT` via PyJWT), enforcing role separation between **Researchers** (`user`) and **Administrators** (`admin`).
+- **On-the-Fly PDF Export**: `src/tools/pdf_generator.py` builds publication-style PDFs in memory using ReportLab with parallel image prefetching, table formatting, and verified source appendices.
+- **Dual Persistence & Optional Queueing**: Uses PostgreSQL (`DATABASE_URL`) in production with automatic SQLite (`app.db`) fallback locally (`src/api/database.py`), and optional Redis job dispatch (`src/queue/manager.py`, `src/queue/worker.py`).
 
 ---
 
-## 📁 Directory Structure
+## Repository Structure
 
 ```text
-Planner-Executor-Critic-Multi-Agent-System/
-├── ARCHITECTURE.md                  # Comprehensive architectural reference & design decisions
-├── Enterprise_MultiAgent_Orchestrator_PRD_v2.0.md # Product Requirements Document (PRD v2.0)
-├── README.md                        # Quick start guide and project overview
-├── requirements.txt                 # Python dependencies (FastAPI, psycopg2, redis, reportlab)
-├── Dockerfile                       # Multi-stage production container image
-├── .dockerignore                    # Docker build exclusion rules
-├── render.yaml                      # Render Blueprint infrastructure-as-code specification
-├── pytest.ini                       # Pytest execution configuration with pythonpath
-│
-├── .github/workflows/               # GitHub Actions CI/CD Pipeline
-│   └── ci-cd.yml                    # Automated tests, linting, build, and deploy validation
-│
-├── src/                             # Core Backend Source Code
-│   ├── agents/                      # Specialized Agent Implementations
-│   │   ├── planner.py               # Natural language goal to validated DAG
-│   │   ├── executor.py              # Scoped context execution & web search grounding
-│   │   ├── critic.py                # Adversarial evaluation & threshold gating
-│   │   ├── replanner.py             # Dynamic plan mutation upon execution failure
-│   │   ├── synthesizer.py           # Final executive report synthesis & citations
-│   │   ├── domain_classifier.py     # Source taxonomy & authority classification
-│   │   └── follow_up_agent.py       # Grounded multi-turn conversational inquiries
-│   │
-│   ├── orchestrator/                # Multi-Agent State Machine
-│   │   └── engine.py                # Topological batch scheduler & recovery loops
-│   │
-│   ├── queue/                       # Task Queuing & Pub/Sub
-│   │   ├── manager.py               # Redis queue manager & async event subscriber
-│   │   └── worker.py                # Standalone background research worker process
-│   │
-│   ├── tools/                       # Agent Execution Tools
-│   │   ├── search.py                # Live Web Search tool via DuckDuckGo
-│   │   ├── image_search.py          # Category-aware verified imagery resolution
-│   │   ├── pdf_generator.py         # Publication-grade PDF generator
-│   │   └── registry.py              # Tool registration and execution harness
-│   │
-│   ├── llm/                         # LLM Gateway & Provider Abstraction
-│   │   ├── client.py                # LLMGateway client with token/cost counting
-│   │   ├── gemini_provider.py       # Google Gemini provider with instant model failover
-│   │   └── base.py                  # Abstract BaseLLMProvider interface
-│   │
-│   ├── models/                      # Pydantic Schemas & Data Contracts
-│   │   └── schemas.py               # WorkflowState, Plan, Step, CriticReview models
-│   │
-│   └── api/                         # FastAPI REST & SSE Streaming API
-│       ├── main.py                  # Application bootstrap, hardened CORS, /api/health
-│       ├── auth.py                  # Passwordless OTP auth, email validation, JWT issuance
-│       ├── database.py              # Dual PostgreSQL/SQLite data access layer
-│       ├── audit_logger.py          # Structured user action and server audit logger
-│       └── routes/                  # API Route Handlers
-│           ├── workflows.py         # POST /run-stream (SSE), /download, follow-ups
-│           └── admin.py             # GET /stats, GET /users, GET /workflows
-│
-├── frontend/                        # Next.js 16 + Tailwind CSS Frontend
-│   ├── scripts/                     # Automated UI Invariant & Token Test Harness
-│   │   ├── check-locked-tokens.mjs  # Token baseline comparator
-│   │   ├── test-home-refinement.mjs # 64px rail, 820px layout, contrast tests (7/7 PASS)
-│   │   ├── test-pipeline-stage.mjs  # PRD Invariants & Multi-Scenario suite (33/33 PASS)
-│   │   ├── test-research-view-model.mjs # View-model & fixture suite (24/24 PASS)
-│   │   └── test-typography.mjs      # Typography pairing and optical token tests (33/33 PASS)
-│   │
-│   ├── src/
-│   │   ├── app/                     # Next.js App Router Pages
-│   │   │   ├── page.tsx             # Unified Home & Live Research Canvas
-│   │   │   ├── layout.tsx           # Global root layout with theme & auth providers
-│   │   │   ├── globals.css          # Semantic tokens, typography resets, smooth transitions
-│   │   │   ├── history/page.tsx     # Thread archive with instant reload and delete
-│   │   │   ├── admin/page.tsx       # Admin console: User table, workflow telemetry
-│   │   │   ├── login/page.tsx       # Passwordless OTP email login
-│   │   │   └── signup/page.tsx      # Passwordless OTP email registration
-│   │   │
-│   │   ├── components/              # Modular UI Components
-│   │   │   ├── navbar.tsx           # Responsive header with user profile menu
-│   │   │   ├── research-sidebar.tsx # Collapsible 64px icon rail with zero-jerk transitions
-│   │   │   ├── research-workspace.tsx # Core research layout: Question, Progress, Report
-│   │   │   ├── theme-toggle.tsx     # Dark/Light mode switcher
-│   │   │   └── research/            # Research Components (QuestionCard, StepsChecklist, etc.)
-│   │   │
-│   │   └── lib/                     # Frontend Utilities & Contexts
-│   │       ├── api.ts               # Typed API client, SSE stream consumer, download helpers
-│   │       ├── auth-context.tsx     # React AuthContext: Token storage, user state, OTP actions
-│   │       └── research-view-model.ts # Reactive mapping from workflow state to UI view-model
-│   │
-│   ├── package.json                 # Frontend dependencies (Next.js 16, Lucide, Tailwind)
-│   └── tsconfig.json                # TypeScript compiler configuration
-│
-└── tests/                           # Complete Pytest Test Suite (59/59 Passed)
-    ├── test_api.py                  # API endpoints, OTP auth flow, RBAC, ownership checks
-    ├── test_planner.py              # Planner DAG decomposition & dependency ordering
-    ├── test_executor.py             # Step execution, dependency context scoping
-    ├── test_critic.py               # Critic thresholds, PASS/RETRY triggers, score boundaries
-    ├── test_synthesizer.py          # Report synthesis & source citation formatting
-    ├── test_parallel.py             # Topological batching & parallel execution speedup
-    ├── test_recovery.py             # Bounded retry recovery & replanning loop limits
-    ├── test_schemas.py              # Pydantic validation (acyclic DAG, step IDs, ratings)
-    ├── test_pdf_export.py           # ReportLab PDF deliverable generation tests
-    ├── test_domain_classifier.py    # URL domain taxonomy and source verification
-    └── test_model_failover.py       # Instant failover & quota recovery test suite
+OJTProject/
+├── README.md
+├── ARCHITECTURE.md
+├── Enterprise_MultiAgent_Orchestrator_PRD_v2.0.md
+├── requirements.txt
+├── Dockerfile
+├── render.yaml
+├── pytest.ini
+├── .env.example
+├── .github/workflows/ci-cd.yml
+├── src/
+│   ├── agents/          # planner.py, executor.py, critic.py, replanner.py, synthesizer.py, domain_classifier.py, follow_up_agent.py
+│   ├── orchestrator/    # engine.py (OrchestrationEngine)
+│   ├── llm/             # base.py, client.py (LLMGateway), gemini_provider.py (GeminiProvider)
+│   ├── models/          # schemas.py (Plan, PlanStep, StepOutput, CriticReview, WorkflowState)
+│   ├── tools/           # search.py, image_search.py, pdf_generator.py, scraper.py, registry.py, base.py
+│   ├── queue/           # manager.py, worker.py (optional Redis queue & worker)
+│   └── api/             # main.py, auth.py, database.py, audit_logger.py, email_service.py, routes/{workflows.py,admin.py}
+├── frontend/            # Next.js 16 + React 19 + Tailwind CSS v4 (src/app/, src/components/, src/lib/, scripts/)
+├── tests/               # 13 pytest modules (69 collected tests)
+└── benchmarks/          # run_benchmarks.py, tasks.json (20 tasks across 5 categories), results.md
 ```
 
 ---
 
-## ⚡ Quickstart Guide
+## Installation & Execution
 
-### 1. Prerequisites
-- **Python 3.11+** installed
-- **Node.js 18+** & **npm** installed
-- Google Gemini API Key (`GEMINI_API_KEY`)
+### Prerequisites
+- Python 3.11+
+- Node.js 18+ and `npm`
+- `GEMINI_API_KEY` (and optional `SERPER_API_KEY`, `DATABASE_URL`, `REDIS_URL`, `GOOGLE_CLIENT_ID`, `JWT_SECRET`)
 
-### 2. Backend Setup
-```bash
-# 1. Clone repository & navigate to root
-cd OJTProject
-
-# 2. Activate virtual environment
+### Backend
+```powershell
 .\.venv\Scripts\Activate.ps1
-
-# 3. Configure environment variables (.env)
-# Create .env from .env.example:
-# GEMINI_API_KEY="your-gemini-api-key"
-# JWT_SECRET="your-secure-jwt-secret"
-
-# 4. Start FastAPI server
+pip install -r requirements.txt
+# Copy .env.example to .env and configure GEMINI_API_KEY and JWT_SECRET
 uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
-# API Docs available at http://localhost:8000/docs
 ```
+API docs: `http://localhost:8000/docs` | Health check: `http://localhost:8000/api/health`
 
-### 3. Frontend Setup
-You can run the frontend either from the root using `--prefix`, or by entering the `frontend` directory:
-
-```bash
-# Option A: From root directory
+### Frontend
+```powershell
+npm --prefix frontend install
 npm --prefix frontend run dev
-
-# Option B: From inside the frontend directory
-cd frontend
-npm run dev
-# Web application available at http://localhost:3000
 ```
+Web UI: `http://localhost:3000`
 
 ---
 
-## 🧪 Testing & Verification
+## Automated Testing
 
-Synora maintains a comprehensive test suite across backend and frontend layers:
-
-```bash
-# Run All Frontend Test Suites (97/97 PASS)
-npm --prefix frontend test
-# Executes test:home (7/7), test:pipeline (33/33), test:viewmodel (24/24), test:typography (33/33)
-
-# Run Design Token Verification
-npm --prefix frontend run check:tokens
-
-# Run Backend Pytest Suite (59/59 PASS)
-pytest tests/ -v -k "not live"
-```
+- **Backend (Offline Suite)**:
+  ```powershell
+  python -m pytest -v -k "not live"
+  ```
+  Verified result: **65 passed, 0 failed, 4 deselected** (`test_live_*` tests require outbound Gemini API access) across 13 test modules in `tests/`.
+- **Frontend Verification Scripts**:
+  ```powershell
+  npm --prefix frontend test
+  ```
+  Verified result: **123 checks passed** (`test-home-refinement.mjs`: 33, `test-pipeline-stage.mjs`: 33, `test-research-view-model.mjs`: 24, `test-typography.mjs`: 33).
 
 ---
 
-## 🏛️ The 11 Immutable Tenets
+## Known Limitations & Future Scope
 
-1. **Reliability Before Autonomy:** A system that reliably executes a constrained 5-step plan is infinitely more valuable than an autonomous agent that hallucinates on step 6.
-2. **Critic Before State Mutation:** No output is committed to shared state without explicit validation by the Critic agent.
-3. **Explicit State Over Hidden Memory:** All intermediate thoughts, findings, and errors must live in structured, inspectable state rather than hidden LLM chat buffers.
-4. **Failure Must Be Visible:** Failures must never be swallowed or silently bypassed. Every tool error or validation failure is an explicit, logged event.
-5. **Bounded Retries Over Infinite Loops:** Every execution retry and re-planning attempt has hard numerical limits to prevent infinite execution traps.
-6. **Evidence Before Synthesis:** The final synthesizer is prohibited from introducing external unverified assertions; all claims must be grounded in validated step findings.
-7. **Parallelism Strictly By Dependency:** Concurrency is only unlocked when topological sort mathematically guarantees zero prerequisite dependencies.
-8. **Cost-Conscious Execution:** Every plan step must balance reasoning depth against token economics and latency budgets.
-9. **Auditability & Provenance:** Every sentence in a synthesized deliverable must be traceable back to an intermediate step and verified URL citation.
-10. **Metric-Driven Evaluation:** Progress is measured strictly via standardized benchmarks, recovery rates, and empirical test suites.
-11. **Graceful Degradation:** When all retries and re-planning attempts fail, the system delivers partial validated findings with explicit caveats rather than hallucinated completion.
+- **DAG Cycle Detection**: `Plan.validate_plan_dag` checks duplicate IDs, unknown dependencies, and self-loops; multi-node cycles are caught at runtime via deadlock detection rather than schema validation. Adding topological/DFS validation in `Plan.validate_plan_dag` is planned.
+- **Benchmark Coverage**: `benchmarks/tasks.json` defines 20 tasks across 5 categories, while `benchmarks/results.md` currently records only `TASK-001` (`443.72s`). Full sequential-vs-parallel multi-task benchmarking remains future work.
+- **PDF Cache Bounding**: `_REPORT_PDF_CACHE` in `src/api/routes/workflows.py` is an unbounded in-memory dictionary; adding an LRU limit or Redis-backed cache is planned.
+- **Synthesizer Step Filtering**: Filtering `state.step_outputs` strictly to `PASSED` step IDs in `state.plan.steps` after replanning is planned.
