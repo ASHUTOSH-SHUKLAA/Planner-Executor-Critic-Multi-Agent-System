@@ -367,6 +367,18 @@ async def run_workflow_stream(
                     }
                 })
                 state = await asyncio.to_thread(engine.planner.plan_workflow, state)
+                try:
+                    save_workflow_record(
+                        workflow_id=state.workflow_id,
+                        user_id=user_id,
+                        task=state.task,
+                        status=state.status.value,
+                        total_tokens=state.total_tokens,
+                        estimated_cost_usd=state.estimated_cost_usd,
+                        state_dict=state.model_dump(),
+                    )
+                except Exception as checkpoint_err:
+                    logger.warning(f"[Workflows] Initial checkpoint save failed: {checkpoint_err}")
                 await queue.put({
                     "event": "plan_generated",
                     "data": {

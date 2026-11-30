@@ -83,25 +83,67 @@ def get_db_connection():
 def get_db():
     """
     Context manager providing a unified (conn, cursor) tuple.
-    Handles cursor cleanup and pool release automatically.
+    Handles cursor cleanup, transaction rollback on errors, stale SSL connection
+    recovery, and PostgreSQL pool release automatically.
     """
     if is_postgres() and PSYCOPG2_AVAILABLE:
         pg_pool = get_pg_pool()
         conn = pg_pool.getconn() if pg_pool else psycopg2.connect(get_postgres_url())
+
+        # Recover from stale/dropped SSL connections on cloud Postgres (e.g. Render)
+        if getattr(conn, "closed", 0) != 0:
+            if pg_pool:
+                pg_pool.putconn(conn, close=True)
+                conn = pg_pool.getconn()
+            else:
+                conn = psycopg2.connect(get_postgres_url())
+        else:
+            try:
+                with conn.cursor() as ping_cur:
+                    ping_cur.execute("SELECT 1;")
+                conn.rollback()
+            except Exception:
+                if pg_pool:
+                    pg_pool.putconn(conn, close=True)
+                    conn = pg_pool.getconn()
+                else:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                    conn = psycopg2.connect(get_postgres_url())
+
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 yield conn, cur
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise
         finally:
+            try:
+                if getattr(conn, "closed", 0) == 0:
+                    conn.rollback()
+            except Exception:
+                pass
             if pg_pool:
-                pg_pool.putconn(conn)
+                pg_pool.putconn(conn, close=bool(getattr(conn, "closed", 0)))
             else:
-                conn.close()
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     else:
         conn = sqlite3.connect(get_db_path())
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
         try:
             yield conn, cur
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 

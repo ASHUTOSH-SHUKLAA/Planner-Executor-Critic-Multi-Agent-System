@@ -112,7 +112,7 @@ export function ResearchSidebar({
     if (isMobile) setOpenMobile(false);
   };
 
-  const loadHistory = async () => {
+  const loadHistory = async (retryOnColdStart = true) => {
     if (!token) {
       setWorkflows([]);
       return;
@@ -123,7 +123,11 @@ export function ResearchSidebar({
       setWorkflows(data || []);
     } catch (error) {
       console.warn("Could not load history in sidebar:", error);
-      setWorkflows([]);
+      if (retryOnColdStart) {
+        setTimeout(() => {
+          loadHistory(false);
+        }, 3000);
+      }
     } finally {
       setLoadingWorkflows(false);
     }
@@ -131,11 +135,11 @@ export function ResearchSidebar({
 
   useEffect(() => {
     if (token) {
-      loadHistory();
+      loadHistory(true);
     } else {
       setWorkflows([]);
     }
-  }, [token, activeWorkflowId]);
+  }, [token, user?.id, activeWorkflowId]);
 
   useEffect(() => {
     if (liveWorkflowItem?.status === "COMPLETED" && token) {
