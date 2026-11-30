@@ -7408,7 +7408,7 @@ nextjs-portal,
               width 280ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
-/* Sidebar Content and Groups — strictly left-aligned at padding 12px 12px */
+/* Sidebar Content and Groups — strictly stretch full width with padding 14px 12px */
 .workspace-sidebar-content,
 [data-collapsible="icon"] .workspace-sidebar-content,
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar-content {
@@ -7418,7 +7418,7 @@ nextjs-portal,
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: flex-start !important;
+  align-items: stretch !important;
 }
 
 .workspace-sidebar [data-sidebar="group"],
@@ -7429,7 +7429,7 @@ nextjs-portal,
   width: 100% !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: flex-start !important;
+  align-items: stretch !important;
 }
 
 .workspace-sidebar [data-sidebar="menu"],
@@ -7437,7 +7437,7 @@ nextjs-portal,
 [data-slot="sidebar"][data-state="collapsed"] .workspace-sidebar [data-sidebar="menu"] {
   display: flex !important;
   flex-direction: column !important;
-  align-items: flex-start !important;
+  align-items: stretch !important;
   gap: 12px !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -7542,17 +7542,9 @@ nextjs-portal,
               color 150ms ease !important;
 }
 
-/* Admin locked collapsed sidebar */
+/* Admin sidebar consistent with standard workspace rail */
 .workspace-sidebar.is-admin-sidebar {
-  width: 64px !important;
-  min-width: 64px !important;
-  max-width: 64px !important;
-  flex: 0 0 64px !important;
-}
-.workspace-sidebar.is-admin-sidebar .sidebar-brand-copy,
-.workspace-sidebar.is-admin-sidebar .sidebar-collapse-button,
-.workspace-sidebar.is-admin-sidebar .sidebar-rail-toggle {
-  display: none !important;
+  box-sizing: border-box;
 }
 
 /* Nav Item 1: New Research — Exact Logo Violet/Indigo (#5F5D9E) */
@@ -7761,18 +7753,31 @@ nextjs-portal,
   pointer-events: none !important;
 }
 
-/* Research History Items: Clean, simple text items without any colored box/bar */
-.workspace-sidebar .session-item {
+/* Ensure history session list and items fill 100% of horizontal space */
+#sidebar-research-history,
+#sidebar-research-history > div,
+.workspace-sidebar .sidebar-session-list,
+.workspace-sidebar .sidebar-session-list ul,
+.workspace-sidebar .session-menu-item,
+.workspace-sidebar .session-item,
+.workspace-sidebar [data-sidebar="menu-button"].session-item {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.workspace-sidebar .session-item,
+.workspace-sidebar [data-sidebar="menu-button"].session-item {
   display: flex !important;
   width: 100% !important;
   height: auto !important;
-  min-height: 36px !important;
-  align-items: flex-start !important;
+  min-height: 38px !important;
+  align-items: center !important;
   justify-content: flex-start !important;
   gap: 0 !important;
-  padding: 6px 8px !important;
+  padding: 8px 34px 8px 10px !important;
   border: 1px solid transparent !important;
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   background: transparent !important;
   color: var(--text) !important;
   box-shadow: none !important;
@@ -7781,24 +7786,18 @@ nextjs-portal,
   transition: background 150ms ease !important;
 }
 
-.workspace-sidebar .session-item:hover {
+.workspace-sidebar .session-item:hover,
+.workspace-sidebar [data-sidebar="menu-button"].session-item:hover {
   background: var(--surface-hover) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 
-.workspace-sidebar .session-item[data-active="true"] {
+.workspace-sidebar .session-item[data-active="true"],
+.workspace-sidebar [data-sidebar="menu-button"].session-item[data-active="true"] {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface)) !important;
   border-color: transparent !important;
   box-shadow: none !important;
-}
-
-.workspace-sidebar .session-item .session-copy {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-  width: 100% !important;
-  min-width: 0 !important;
 }
 
 .workspace-sidebar .session-item .session-title {
@@ -7810,23 +7809,27 @@ nextjs-portal,
   white-space: normal !important;
   font-size: 12px !important;
   font-weight: 500 !important;
-  line-height: 1.35 !important;
+  line-height: 1.4 !important;
+  width: 100% !important;
   color: var(--text) !important;
 }
 
-.workspace-sidebar .session-item .session-meta {
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  font-size: 10px !important;
+.workspace-sidebar .session-delete-action {
+  position: absolute !important;
+  right: 6px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px !important;
   color: var(--text-faint) !important;
+  background: transparent !important;
+  z-index: 2 !important;
 }
 
-.workspace-sidebar .session-item .session-meta svg {
-  width: 12px !important;
-  height: 12px !important;
-  color: var(--text-faint) !important;
-  flex: none !important;
+.workspace-sidebar .session-delete-action:hover {
+  color: var(--danger) !important;
+  background: rgba(220, 38, 38, 0.12) !important;
 }
 
 /* Sidebar Footer */
@@ -9732,7 +9735,13 @@ input.workspace-followup-input:active,
   box-shadow: none !important;
   backdrop-filter: blur(16px) saturate(125%);
 }
-.agflow-landing .site-navbar > div { width: 100%; max-width: 100%; min-height: 68px; padding-inline: clamp(14px, 2.5vw, 36px); }
+.agflow-landing .site-navbar > div {
+  width: min(calc(100% - 2 * clamp(20px, 5vw, 76px)), 1320px) !important;
+  max-width: 1320px !important;
+  margin-inline: auto !important;
+  min-height: 68px !important;
+  padding-inline: 0 !important;
+}
 .agflow-landing .site-navbar > div > a:first-child { color: var(--text) !important; }
 .agflow-landing .site-navbar > div > a:first-child > div { color: var(--text) !important; font-family: var(--font-headline), sans-serif; font-size: 15px; font-weight: 700; letter-spacing: -.03em; }
 .agflow-landing .site-navbar .brand-mark { height: 34px !important; }
@@ -10425,7 +10434,7 @@ input.workspace-followup-input:active,
   .agflow-footer-inner > small { grid-row: 3; }
 }
 @media (max-width: 600px) {
-  .agflow-landing .site-navbar > div { padding-inline: 17px; }
+  .agflow-landing .site-navbar > div { width: calc(100% - 36px) !important; max-width: 100% !important; margin-inline: auto !important; padding-inline: 0 !important; }
   .agflow-hero { padding: 66px 18px 48px; }
   .agflow-hero-title { margin-top: 19px !important; font-size: clamp(38px,10vw,50px); }
   .agflow-hero-copy > p { margin-top: 16px; font-size: 13px; }

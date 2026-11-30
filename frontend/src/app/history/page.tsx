@@ -176,7 +176,13 @@ export default function HistoryPage() {
   }
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider
+      defaultOpen={false}
+      style={{
+        "--sidebar-width": "220px",
+        "--sidebar-width-icon": "64px",
+      } as React.CSSProperties}
+    >
       <div className="workspace-shell flex h-screen w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
         <ResearchSidebar
           onNewResearch={() => {
@@ -188,26 +194,17 @@ export default function HistoryPage() {
           savedReportsCount={savedReports.length}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <main className="history-screen flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+          <main className="history-screen flex-1 w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 pt-8 sm:pt-10 pb-12 flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#dce2ee] dark:border-[#303b58] pb-5">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#1b2235] dark:text-[#ffffff]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1b2235] dark:text-[#ffffff]">
               Research Workflow History
             </h1>
           </div>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button
-              variant="outline"
-              onClick={fetchWorkflows}
-              disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-xs font-semibold text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </Button>
           </div>
         </div>
 
@@ -386,7 +383,7 @@ export default function HistoryPage() {
                       onClick={() => router.push(`/?workflow_id=${wf.workflow_id}`)}
                       className="hover:bg-[#f4f6fb] dark:hover:bg-[#1b2438] transition-colors cursor-pointer group"
                     >
-                      <td className="py-4 px-4 sm:px-6 max-w-xs sm:max-w-md font-medium text-[#1b2235] dark:text-[#ffffff]">
+                      <td className="py-4 px-4 sm:px-6 max-w-xl font-medium text-[#1b2235] dark:text-[#ffffff]">
                         <div className="line-clamp-2 group-hover:text-[#6259b5] dark:group-hover:text-[#c6c2fa] transition-colors">{wf.task}</div>
                         <div className="text-[10px] text-[#626b82] font-mono mt-0.5">
                           ID: {wf.workflow_id}

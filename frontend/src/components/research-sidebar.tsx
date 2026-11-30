@@ -29,6 +29,9 @@ import {
   Pencil,
   Check,
   X,
+  Workflow,
+  UsersRound,
+  ScrollText,
 } from "lucide-react";
 import {
   Sidebar,
@@ -56,6 +59,10 @@ interface ResearchSidebarProps {
   savedReportsCount?: number;
   liveWorkflowItem?: WorkflowListItem | null;
   adminMode?: boolean;
+  adminActiveTab?: "overview" | "users" | "logs";
+  onSelectAdminTab?: (tab: "overview" | "users" | "logs") => void;
+  adminWorkflowsCount?: number;
+  adminUsersCount?: number;
 }
 
 export function ResearchSidebar({
@@ -66,6 +73,10 @@ export function ResearchSidebar({
   savedReportsCount = 0,
   liveWorkflowItem,
   adminMode = false,
+  adminActiveTab = "overview",
+  onSelectAdminTab,
+  adminWorkflowsCount = 0,
+  adminUsersCount = 0,
 }: ResearchSidebarProps) {
   const router = useRouter();
   const { token, user, logout, updateProfile } = useAuth();
@@ -169,43 +180,115 @@ export function ResearchSidebar({
         variant="sidebar"
         className={`workspace-sidebar ${adminMode ? "is-admin-sidebar" : ""} ${!mounted ? "is-initial-load" : ""}`}
       >
-        <SidebarHeader className={`workspace-sidebar-header ${isCollapsed || adminMode ? "is-collapsed" : ""}`}>
+        <SidebarHeader className={`workspace-sidebar-header ${isCollapsed ? "is-collapsed" : ""}`}>
           <div className="sidebar-brand-row">
             <button
               type="button"
               className="sidebar-brand cursor-pointer bg-transparent border-0 p-0 text-left group/brand"
-              onClick={adminMode ? () => router.push("/") : isCollapsed ? toggleSidebar : undefined}
-              title={adminMode ? "Return to Workspace" : isCollapsed ? "Expand sidebar (⌘B)" : undefined}
+              onClick={isCollapsed ? toggleSidebar : adminMode ? () => router.push("/") : undefined}
+              title={isCollapsed ? "Expand sidebar (⌘B)" : adminMode ? "Return to Workspace" : undefined}
             >
               <div className="sidebar-brand-icon-wrap relative flex items-center justify-center h-8 w-8 shrink-0">
-                <BrandMark className={`sidebar-expand-mark h-8 w-8 shrink-0 transition-opacity duration-150 ${!adminMode && isCollapsed ? "group-hover/brand:opacity-0" : ""}`} />
-                {!adminMode && isCollapsed && (
+                <BrandMark className={`sidebar-expand-mark h-8 w-8 shrink-0 transition-opacity duration-150 ${isCollapsed ? "group-hover/brand:opacity-0" : ""}`} />
+                {isCollapsed && (
                   <PanelLeftOpen className="absolute inset-0 m-auto h-5 w-5 text-[#6259b5] dark:text-[#8980D8] opacity-0 group-hover/brand:opacity-100 transition-opacity duration-150" />
                 )}
               </div>
-              {!adminMode && (
-                <span className="sidebar-brand-copy overflow-hidden whitespace-nowrap">
-                  <span className="sidebar-brand-name font-bold tracking-tight text-sm">Synora</span>
-                </span>
-              )}
+              <span className="sidebar-brand-copy overflow-hidden whitespace-nowrap">
+                <span className="sidebar-brand-name font-bold tracking-tight text-sm">Synora</span>
+              </span>
             </button>
-            {!adminMode && (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="sidebar-collapse-button shrink-0"
-                title="Collapse sidebar (⌘B)"
-                aria-label="Collapse sidebar"
-                tabIndex={isCollapsed ? -1 : 0}
-              >
-                <PanelLeftClose className="h-4 w-4" aria-hidden="true" strokeWidth={1.5} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="sidebar-collapse-button shrink-0"
+              title="Collapse sidebar (⌘B)"
+              aria-label="Collapse sidebar"
+              tabIndex={isCollapsed ? -1 : 0}
+            >
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" strokeWidth={1.5} />
+            </button>
           </div>
         </SidebarHeader>
 
         {adminMode ? (
-          <SidebarContent className="workspace-sidebar-content flex-1" />
+          <SidebarContent className="workspace-sidebar-content flex-1">
+            <SidebarGroup className="sidebar-navigation-group">
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        onSelectAdminTab?.("overview");
+                        closeMobile();
+                      }}
+                      className={`workspace-nav-new cursor-pointer ${adminActiveTab === "overview" ? "ring-2 ring-[#6259b5]/40" : ""}`}
+                      tooltip="System Workflows"
+                      size="default"
+                      isActive={adminActiveTab === "overview"}
+                    >
+                      <Workflow className="h-5 w-5" strokeWidth={2} />
+                      <span>System Workflows</span>
+                    </SidebarMenuButton>
+                    {typeof adminWorkflowsCount === "number" && adminWorkflowsCount > 0 && (
+                      <SidebarMenuBadge className={`sidebar-menu-count transition-opacity duration-200 ${isCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+                        {adminWorkflowsCount}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup className="sidebar-library-group">
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        onSelectAdminTab?.("users");
+                        closeMobile();
+                      }}
+                      className={`workspace-nav-saved cursor-pointer ${adminActiveTab === "users" ? "ring-2 ring-amber-500/40" : ""}`}
+                      tooltip="Registered Users"
+                      size="default"
+                      isActive={adminActiveTab === "users"}
+                    >
+                      <UsersRound className="h-5 w-5" strokeWidth={1.8} />
+                      <span>Registered Users</span>
+                    </SidebarMenuButton>
+                    {typeof adminUsersCount === "number" && adminUsersCount > 0 && (
+                      <SidebarMenuBadge className={`sidebar-menu-count transition-opacity duration-200 ${isCollapsed ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
+                        {adminUsersCount}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup className="sidebar-recent-group">
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        onSelectAdminTab?.("logs");
+                        closeMobile();
+                      }}
+                      className={`workspace-nav-history cursor-pointer ${adminActiveTab === "logs" ? "ring-2 ring-cyan-500/40" : ""}`}
+                      tooltip="Server Audit Trail"
+                      size="default"
+                      isActive={adminActiveTab === "logs"}
+                    >
+                      <ScrollText className="h-5 w-5" strokeWidth={1.8} />
+                      <span>Server Audit Trail</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
         ) : (
         <SidebarContent className="workspace-sidebar-content">
           <SidebarGroup className="sidebar-navigation-group">
@@ -296,19 +379,19 @@ export function ResearchSidebar({
 
             <div
               id="sidebar-research-history"
-              className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHistoryExpanded && !isCollapsed
+              className={`w-full grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHistoryExpanded && !isCollapsed
                   ? "grid-rows-[1fr] opacity-100"
                   : "grid-rows-[0fr] opacity-0 pointer-events-none"
                 }`}
             >
-              <div className="overflow-hidden">
-                <SidebarGroupContent className="sidebar-session-list">
+              <div className="w-full overflow-hidden">
+                <SidebarGroupContent className="sidebar-session-list w-full p-0">
                   {loadingWorkflows && workflows.length === 0 ? (
                     <div className="sidebar-empty-state">Loading sessions…</div>
                   ) : filteredHistory.length === 0 ? (
                     <div className="sidebar-empty-state">Your research history will appear here.</div>
                   ) : (
-                    <SidebarMenu className="w-full space-y-0.5">
+                    <SidebarMenu className="w-full space-y-1">
                       {filteredHistory.map((workflow) => {
                         const selected = activeWorkflowId === workflow.workflow_id;
                         const title = workflow.task || "Untitled Research";
@@ -316,7 +399,7 @@ export function ResearchSidebar({
                         return (
                           <SidebarMenuItem
                             key={workflow.workflow_id}
-                            className="session-menu-item w-full"
+                            className="session-menu-item w-full relative flex items-center"
                           >
                             <SidebarMenuButton
                               isActive={selected}
@@ -325,9 +408,9 @@ export function ResearchSidebar({
                                 closeMobile();
                               }}
                               tooltip={title}
-                              className="session-item w-full py-2 px-2.5"
+                              className="session-item w-full py-2.5 pl-2.5 pr-8"
                             >
-                              <span className="session-title w-full text-left truncate block text-xs">
+                              <span className="session-title w-full text-left line-clamp-2 block text-xs">
                                 {title}
                               </span>
                             </SidebarMenuButton>
@@ -356,18 +439,16 @@ export function ResearchSidebar({
 
         <SidebarFooter className="workspace-sidebar-footer">
           <div className="sidebar-rail-divider" />
-          {!adminMode && (
-            <button
-              type="button"
-              className="sidebar-rail-toggle"
-              onClick={toggleSidebar}
-              aria-label="Expand sidebar (⌘B)"
-              title="Expand sidebar (⌘B)"
-              tabIndex={isCollapsed ? 0 : -1}
-            >
-              <PanelLeftOpen aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="sidebar-rail-toggle"
+            onClick={toggleSidebar}
+            aria-label="Expand sidebar (⌘B)"
+            title="Expand sidebar (⌘B)"
+            tabIndex={isCollapsed ? 0 : -1}
+          >
+            <PanelLeftOpen aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
+          </button>
           <div className="sidebar-account" ref={profileMenuRef} data-profile-menu>
             {isProfileOpen && <button className="sidebar-account-dismiss" type="button" aria-label="Close account menu" onClick={() => setIsProfileOpen(false)} />}
             {isProfileOpen && <div className="sidebar-account-menu">
@@ -435,24 +516,11 @@ export function ResearchSidebar({
                   <small suppressHydrationWarning>Staff Admin</small>
                 )}
               </div>
-              {!adminMode && isCollapsed && (
-                <button
-                  type="button"
-                  className="sidebar-account-action"
-                  onClick={() => {
-                    toggleSidebar();
-                    setIsProfileOpen(false);
-                  }}
-                >
-                  <PanelLeftOpen className="h-3.5 w-3.5" /> Expand sidebar
-                </button>
-              )}
-              {adminMode && (
-                <a href="/" className="sidebar-account-action">
-                  <House className="h-3.5 w-3.5" /> Workspace
+              {!adminMode && user?.role === "admin" && (
+                <a href="/admin" className="sidebar-account-action">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Admin console
                 </a>
               )}
-              {user?.role === "admin" && <a href="/admin" className="sidebar-account-action"><ShieldCheck /> Admin console</a>}
               <button type="button" className="sidebar-account-action is-danger" onClick={logout}><LogOut /> Sign out</button>
             </div>}
             <button

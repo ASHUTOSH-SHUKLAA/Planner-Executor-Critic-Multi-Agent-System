@@ -185,15 +185,25 @@ export default function AdminPage() {
   }
 
   return (
-    <SidebarProvider defaultOpen={false} open={false}>
+    <SidebarProvider
+      defaultOpen={false}
+      style={{
+        "--sidebar-width": "220px",
+        "--sidebar-width-icon": "64px",
+      } as React.CSSProperties}
+    >
       <div className="workspace-shell flex h-screen w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
         <ResearchSidebar
           adminMode
+          adminActiveTab={activeTab}
+          onSelectAdminTab={setActiveTab}
+          adminWorkflowsCount={workflows.length}
+          adminUsersCount={users.length}
           onNewResearch={() => router.push("/")}
           onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <main className="admin-console flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+          <main className="admin-console flex-1 w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-12 pt-8 sm:pt-10 pb-12 flex flex-col gap-8">
         {/* Header - Clean text-only title and description */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-zinc-200 dark:border-zinc-800/80 pb-6">
           <div>
@@ -207,15 +217,6 @@ export default function AdminPage() {
 
           <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
             <ThemeToggle />
-            <button
-              onClick={() => loadData(selectedUser)}
-              disabled={loading}
-              className="admin-refresh-btn"
-              title="Refresh platform telemetry"
-            >
-              <RefreshCw className={`h-4 w-4 text-white ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh Telemetry</span>
-            </button>
           </div>
         </div>
 
@@ -321,88 +322,33 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Tab Controls - Interactive Segmented Tabs */}
-        <div
-          className="admin-tabs"
-          role="tablist"
-          aria-label="Administration sections"
-        >
-          <button
-            onClick={() => setActiveTab("overview")}
-            role="tab"
-            aria-selected={activeTab === "overview"}
-            className="group cursor-pointer"
-          >
-            <Workflow
-              className={`h-4 w-4 transition-transform duration-200 ${
-                activeTab === "overview"
-                  ? "text-[#6259b5] dark:text-[#c6c2fa] scale-110"
-                  : "text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200"
-              }`}
-            />
-            <span className="font-semibold">
-              {selectedUser
-                ? `${(selectedUser.name || "User").split(" ")[0]}'s Workflows`
-                : "System Workflows"}
+        {/* Section Title matching active sidebar selection */}
+        <div className="flex items-center justify-between pb-2 border-b border-zinc-200/80 dark:border-zinc-800/80">
+          <div className="flex items-center gap-2.5">
+            {activeTab === "overview" ? (
+              <Workflow className="h-5 w-5 text-[#6259b5] dark:text-[#c6c2fa]" />
+            ) : activeTab === "users" ? (
+              <UsersRound className="h-5 w-5 text-[#0d9488] dark:text-[#12B9D5]" />
+            ) : (
+              <ScrollText className="h-5 w-5 text-emerald-500" />
+            )}
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
+              {activeTab === "overview"
+                ? selectedUser
+                  ? `${(selectedUser.name || "User").split(" ")[0]}'s Workflows`
+                  : "System Workflows"
+                : activeTab === "users"
+                ? "Registered Researchers"
+                : "Server Audit Trail"}
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-mono">
+              {activeTab === "overview"
+                ? workflows.length
+                : activeTab === "users"
+                ? users.length
+                : "Live"}
             </span>
-            <span
-              className={`ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition-all ${
-                activeTab === "overview"
-                  ? "bg-[#6259b5]/15 text-[#6259b5] dark:bg-[#c6c2fa]/20 dark:text-[#c6c2fa]"
-                  : "bg-zinc-200/70 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 group-hover:bg-zinc-300/70"
-              }`}
-            >
-              {workflows.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("users")}
-            role="tab"
-            aria-selected={activeTab === "users"}
-            className="group cursor-pointer"
-          >
-            <UsersRound
-              className={`h-4 w-4 transition-transform duration-200 ${
-                activeTab === "users"
-                  ? "text-[#0d9488] dark:text-[#12B9D5] scale-110"
-                  : "text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200"
-              }`}
-            />
-            <span className="font-semibold">Registered Users</span>
-            <span
-              className={`ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition-all ${
-                activeTab === "users"
-                  ? "bg-[#12B9D5]/25 text-[#0d9488] dark:bg-[#12B9D5]/20 dark:text-[#12B9D5]"
-                  : "bg-zinc-200/70 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 group-hover:bg-zinc-300/70"
-              }`}
-            >
-              {users.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("logs")}
-            role="tab"
-            aria-selected={activeTab === "logs"}
-            className="group cursor-pointer"
-          >
-            <ScrollText
-              className={`h-4 w-4 transition-transform duration-200 ${
-                activeTab === "logs"
-                  ? "text-emerald-500 scale-110"
-                  : "text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200"
-              }`}
-            />
-            <span className="font-semibold">Server Audit Trail</span>
-            <span
-              className={`h-2 w-2 rounded-full transition-all ${
-                activeTab === "logs"
-                  ? "bg-emerald-500 animate-pulse ring-2 ring-emerald-500/20"
-                  : "bg-zinc-300 dark:bg-zinc-600"
-              }`}
-            />
-          </button>
+          </div>
         </div>
 
         {/* Tab Content */}
