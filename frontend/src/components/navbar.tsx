@@ -77,7 +77,7 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
   return (
     <>
       <header className="site-navbar sticky top-0 z-40 w-full border-b border-[#dce2ee] dark:border-[#303b58] bg-[#f4f6fb]/90 dark:bg-[#0c1120]/90 backdrop-blur-md transition-colors duration-150">
-        <div className="w-full flex h-16 items-center justify-between px-3 sm:px-5 lg:px-6">
+        <div className="w-full max-w-[1600px] mx-auto flex h-16 items-center justify-between px-6 sm:px-10 lg:px-14 xl:px-16">
           {/* Official Synora brand */}
           <Link href="/" className="inline-flex items-center gap-2.5 group my-auto">
             <BrandMark className="h-9 w-9 shrink-0 group-hover:scale-105 transition-transform my-auto" />
@@ -85,7 +85,7 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
           </Link>
 
           {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#626b82] dark:text-[#a9b2c6]">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#626b82] dark:text-[#a9b2c6]">
             {isAuthenticated ? (
               isAdmin ? (
                 <Link
@@ -99,13 +99,6 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
               ) : null
             ) : (
               <>
-                <Link
-                  href={minimalLanding ? "#product" : "/#product"}
-                  onClick={handleSectionScroll("product")}
-                  className="hover:text-[#1b2235] dark:hover:text-[#ffffff] transition-colors cursor-pointer"
-                >
-                  Product
-                </Link>
                 <Link
                   href={minimalLanding ? "#architecture" : "/#architecture"}
                   onClick={handleSectionScroll("architecture")}
@@ -234,7 +227,6 @@ export function Navbar({ minimalLanding = false }: { minimalLanding?: boolean })
         </div>
         {!isAuthenticated && isMobileMenuOpen && (
           <nav className="landing-mobile-menu" aria-label="Mobile navigation">
-            <Link href="#product" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("product")(e); }}>Product</Link>
             <Link href="#architecture" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("architecture")(e); }}>Architecture</Link>
             <Link href="#workflow" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("workflow")(e); }}>Research workflow</Link>
             <Link href="#features" onClick={(e) => { setIsMobileMenuOpen(false); handleSectionScroll("features")(e); }}>Features</Link>

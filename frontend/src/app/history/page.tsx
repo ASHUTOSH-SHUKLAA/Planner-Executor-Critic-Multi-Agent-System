@@ -28,11 +28,15 @@ import {
   ArrowRight,
   RefreshCw,
   ExternalLink,
+  Bookmark,
+  X,
+  Globe,
+  Trash2,
 } from "lucide-react";
 
 export default function HistoryPage() {
   const router = useRouter();
-  const { token, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { token, user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { success, error } = useToast();
   const { isRunning, goal, elapsedSeconds, handleNewResearch } = useResearch();
 
@@ -40,6 +44,47 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  // Saved Reports State
+  const [savedReports, setSavedReports] = useState<
+    { workflow_id: string; task: string; saved_at: string; sources_count?: number }[]
+  >([]);
+  const [isSavedReportsModalOpen, setIsSavedReportsModalOpen] = useState(false);
+
+  const userSavedReportsKey = React.useMemo(() => {
+    if (user?.id) return `aegisflow_saved_reports_${user.id}`;
+    if (user?.email) return `aegisflow_saved_reports_${encodeURIComponent(user.email)}`;
+    return "aegisflow_saved_reports_guest";
+  }, [user?.id, user?.email]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(userSavedReportsKey);
+      if (raw) {
+        setSavedReports(JSON.parse(raw));
+      } else {
+        const legacy = localStorage.getItem("triad_flow_saved_reports");
+        if (legacy) {
+          setSavedReports(JSON.parse(legacy));
+          localStorage.setItem(userSavedReportsKey, legacy);
+        } else {
+          setSavedReports([]);
+        }
+      }
+    } catch {
+      setSavedReports([]);
+    }
+  }, [userSavedReportsKey]);
+
+  const removeSavedReport = (wfId: string) => {
+    setSavedReports((prev) => {
+      const updated = prev.filter((r) => r.workflow_id !== wfId);
+      try {
+        localStorage.setItem(userSavedReportsKey, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -139,17 +184,10 @@ export default function HistoryPage() {
             router.push("/");
           }}
           onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
+          onOpenSavedReports={() => setIsSavedReportsModalOpen(true)}
+          savedReportsCount={savedReports.length}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <header className="workspace-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-elevated)]/90 px-4 sm:px-6 backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-[var(--text)]">Research History</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-            </div>
-          </header>
-
           <main className="history-screen flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#dce2ee] dark:border-[#303b58] pb-5">
@@ -160,6 +198,7 @@ export default function HistoryPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Button
               variant="outline"
               onClick={fetchWorkflows}
@@ -169,17 +208,6 @@ export default function HistoryPage() {
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
             </Button>
-            <button
-              type="button"
-              onClick={() => {
-                handleNewResearch();
-                router.push("/");
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6259b5] hover:bg-[#51489d] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>New Research</span>
-            </button>
           </div>
         </div>
 
@@ -422,6 +450,96 @@ export default function HistoryPage() {
       </main>
       </div>
     </div>
+
+    {/* Saved Reports Modal Dialog */}
+    {isSavedReportsModalOpen && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150"
+        onClick={() => setIsSavedReportsModalOpen(false)}
+      >
+        <div
+          className="saved-reports-dialog w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131b2e] shadow-2xl p-6 space-y-4 max-h-[85vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <Bookmark className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Saved Reports
+              </h3>
+              <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                {savedReports.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsSavedReportsModalOpen(false)}
+              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+            {savedReports.length === 0 ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
+                  <Bookmark className="h-6 w-6" />
+                </div>
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  No saved reports yet
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                  When you run a research query, use the Save report action in the workspace to keep it here for quick access.
+                </p>
+              </div>
+            ) : (
+              savedReports.map((report) => (
+                <div
+                  key={report.workflow_id}
+                  className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/50 hover:shadow-xs transition-all flex items-start justify-between gap-3 group"
+                >
+                  <div
+                    onClick={() => {
+                      router.push(`/?workflow_id=${report.workflow_id}`);
+                      setIsSavedReportsModalOpen(false);
+                    }}
+                    className="flex-1 min-w-0 cursor-pointer"
+                  >
+                    <h4 className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                      {report.task}
+                    </h4>
+                    <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500">
+                      <Clock className="h-3 w-3" />
+                      <span>{new Date(report.saved_at).toLocaleDateString()}</span>
+                      {typeof report.sources_count === "number" && report.sources_count > 0 && (
+                        <>
+                          <span>•</span>
+                          <Globe className="h-3 w-3" />
+                          <span>{report.sources_count} sources</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeSavedReport(report.workflow_id);
+                    }}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer shrink-0"
+                    title="Remove from saved"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    )}
   </SidebarProvider>
   );
 }

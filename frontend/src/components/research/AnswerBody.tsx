@@ -35,8 +35,20 @@ export function AnswerBody({
       onHoverDomain?.(null);
     };
 
+    // Auto-dismiss safety timer (3.5 seconds max)
+    const timer = setTimeout(dismiss, 3500);
+
+    // Dismiss immediately when pointer moves away from the active citation link
+    const handlePointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest?.('[data-citation-link="true"]')) {
+        dismiss();
+      }
+    };
+
     window.addEventListener("scroll", dismiss, { passive: true, capture: true });
     window.addEventListener("pointerdown", dismiss, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("blur", dismiss);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismiss();
@@ -44,8 +56,10 @@ export function AnswerBody({
     window.addEventListener("keydown", handleKey);
 
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("scroll", dismiss, { capture: true });
       window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("blur", dismiss);
       window.removeEventListener("keydown", handleKey);
     };
@@ -240,13 +254,14 @@ export function AnswerBody({
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-citation-link="true"
                     onMouseEnter={(e) => {
                       if (matchingSource) {
                         const rect = e.currentTarget.getBoundingClientRect();
                         setHoveredCitation({
                           source: matchingSource,
                           x: rect.left,
-                          y: rect.bottom + window.scrollY,
+                          y: rect.bottom,
                         });
                         onHoverDomain?.(matchingSource.domain);
                       }
@@ -286,7 +301,7 @@ export function AnswerBody({
           className="fixed z-50 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 shadow-xl pointer-events-none animate-in fade-in zoom-in-95 duration-100"
           style={{
             left: `${Math.min(window.innerWidth - 300, Math.max(16, hoveredCitation.x - 30))}px`,
-            top: `${hoveredCitation.y - window.scrollY + 8}px`,
+            top: `${Math.min(window.innerHeight - 150, Math.max(16, hoveredCitation.y + 8))}px`,
           }}
         >
           <div className="flex items-center gap-2 mb-1.5">

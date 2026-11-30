@@ -7542,12 +7542,25 @@ nextjs-portal,
               color 150ms ease !important;
 }
 
-/* Nav Item 1: New Research — Indigo/Violet Theme */
+/* Admin locked collapsed sidebar */
+.workspace-sidebar.is-admin-sidebar {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  flex: 0 0 64px !important;
+}
+.workspace-sidebar.is-admin-sidebar .sidebar-brand-copy,
+.workspace-sidebar.is-admin-sidebar .sidebar-collapse-button,
+.workspace-sidebar.is-admin-sidebar .sidebar-rail-toggle {
+  display: none !important;
+}
+
+/* Nav Item 1: New Research — Exact Logo Violet/Indigo (#5F5D9E) */
 .workspace-sidebar .workspace-nav-new,
 .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"] {
-  background: rgba(99, 102, 241, 0.10) !important;
-  border: 1px solid rgba(129, 140, 248, 0.22) !important;
-  color: var(--text) !important;
+  background: rgba(95, 93, 158, 0.16) !important;
+  border: 1px solid rgba(95, 93, 158, 0.40) !important;
+  color: #d6d4fa !important;
 }
 .workspace-sidebar .workspace-nav-new svg,
 .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"] svg {
@@ -7555,39 +7568,41 @@ nextjs-portal,
   height: 20px !important;
   stroke-width: 2.2 !important;
   flex: none !important;
-  color: #818cf8 !important;
+  color: #A3A1DC !important;
   transition: color 150ms ease !important;
 }
 .workspace-sidebar .workspace-nav-new:hover,
 .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"]:hover {
-  background: rgba(99, 102, 241, 0.18) !important;
-  border-color: rgba(129, 140, 248, 0.45) !important;
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.16) !important;
+  background: rgba(95, 93, 158, 0.28) !important;
+  border-color: rgba(95, 93, 158, 0.65) !important;
+  box-shadow: 0 2px 12px rgba(95, 93, 158, 0.30) !important;
+  color: #ffffff !important;
 }
 .workspace-sidebar .workspace-nav-new:hover svg,
 .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"]:hover svg {
-  color: #a5b4fc !important;
+  color: #ffffff !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-new,
 :root:not(.dark) .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"],
 [data-theme="light"] .workspace-sidebar .workspace-nav-new,
 [data-theme="light"] .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"] {
-  background: rgba(99, 102, 241, 0.08) !important;
-  border-color: rgba(79, 70, 229, 0.24) !important;
+  background: rgba(95, 93, 158, 0.12) !important;
+  border-color: rgba(95, 93, 158, 0.45) !important;
+  color: #4A4880 !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-new svg,
 :root:not(.dark) .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"] svg,
 [data-theme="light"] .workspace-sidebar .workspace-nav-new svg,
 [data-theme="light"] .workspace-sidebar .sidebar-navigation-group [data-sidebar="menu-button"] svg {
-  color: #4f46e5 !important;
+  color: #5F5D9E !important;
 }
 
-/* Nav Item 2: Saved Reports — Warm Amber/Gold Theme */
+/* Nav Item 2: Saved Reports — Exact Logo Gold/Amber (#F7DD88) */
 .workspace-sidebar .workspace-nav-saved,
 .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] {
-  background: rgba(245, 158, 11, 0.10) !important;
-  border: 1px solid rgba(251, 191, 36, 0.22) !important;
-  color: var(--text) !important;
+  background: rgba(247, 221, 136, 0.16) !important;
+  border: 1px solid rgba(247, 221, 136, 0.40) !important;
+  color: #F7DD88 !important;
 }
 .workspace-sidebar .workspace-nav-saved svg,
 .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] svg {
@@ -7595,49 +7610,51 @@ nextjs-portal,
   height: 20px !important;
   stroke-width: 1.8 !important;
   flex: none !important;
-  color: #fbbf24 !important;
+  color: #F7DD88 !important;
   transition: color 150ms ease !important;
 }
 .workspace-sidebar .workspace-nav-saved:hover,
 .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"]:hover {
-  background: rgba(245, 158, 11, 0.18) !important;
-  border-color: rgba(251, 191, 36, 0.45) !important;
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.16) !important;
+  background: rgba(247, 221, 136, 0.28) !important;
+  border-color: rgba(247, 221, 136, 0.65) !important;
+  box-shadow: 0 2px 12px rgba(247, 221, 136, 0.25) !important;
+  color: #ffffff !important;
 }
 .workspace-sidebar .workspace-nav-saved:hover svg,
 .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"]:hover svg {
-  color: #fde68a !important;
+  color: #ffffff !important;
 }
 .workspace-sidebar .sidebar-library-group .sidebar-menu-count {
-  background: rgba(245, 158, 11, 0.18) !important;
-  color: #fbbf24 !important;
-  border: 1px solid rgba(251, 191, 36, 0.35) !important;
+  background: rgba(247, 221, 136, 0.25) !important;
+  color: #F7DD88 !important;
+  border: 1px solid rgba(247, 221, 136, 0.50) !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-saved,
 :root:not(.dark) .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"],
 [data-theme="light"] .workspace-sidebar .workspace-nav-saved,
 [data-theme="light"] .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] {
-  background: rgba(245, 158, 11, 0.08) !important;
-  border-color: rgba(217, 119, 6, 0.24) !important;
+  background: rgba(247, 221, 136, 0.18) !important;
+  border-color: rgba(202, 138, 4, 0.45) !important;
+  color: #8A5D00 !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-saved svg,
 :root:not(.dark) .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] svg,
 [data-theme="light"] .workspace-sidebar .workspace-nav-saved svg,
 [data-theme="light"] .workspace-sidebar .sidebar-library-group [data-sidebar="menu-button"] svg {
-  color: #d97706 !important;
+  color: #A36E00 !important;
 }
 :root:not(.dark) .workspace-sidebar .sidebar-library-group .sidebar-menu-count,
 [data-theme="light"] .workspace-sidebar .sidebar-library-group .sidebar-menu-count {
-  background: rgba(245, 158, 11, 0.14) !important;
-  color: #b45309 !important;
-  border-color: rgba(217, 119, 6, 0.35) !important;
+  background: rgba(247, 221, 136, 0.28) !important;
+  color: #8A5D00 !important;
+  border-color: rgba(202, 138, 4, 0.50) !important;
 }
 
-/* Nav Item 3: Research History — Cyan/Teal Theme (Only the nav button itself) */
+/* Nav Item 3: Research History — Exact Logo Cyan/Teal (#01B4D4) */
 .workspace-sidebar .workspace-nav-history {
-  background: rgba(6, 182, 212, 0.10) !important;
-  border: 1px solid rgba(34, 211, 238, 0.22) !important;
-  color: var(--text) !important;
+  background: rgba(1, 180, 212, 0.16) !important;
+  border: 1px solid rgba(1, 180, 212, 0.40) !important;
+  color: #6fe4f8 !important;
   padding-right: 56px !important;
 }
 .workspace-sidebar .workspace-nav-history svg {
@@ -7645,29 +7662,31 @@ nextjs-portal,
   height: 20px !important;
   stroke-width: 1.8 !important;
   flex: none !important;
-  color: #22d3ee !important;
+  color: #01B4D4 !important;
   transition: color 150ms ease !important;
 }
 .workspace-sidebar .workspace-nav-history:hover {
-  background: rgba(6, 182, 212, 0.18) !important;
-  border-color: rgba(34, 211, 238, 0.45) !important;
-  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.16) !important;
+  background: rgba(1, 180, 212, 0.28) !important;
+  border-color: rgba(1, 180, 212, 0.65) !important;
+  box-shadow: 0 2px 12px rgba(1, 180, 212, 0.25) !important;
+  color: #ffffff !important;
 }
 .workspace-sidebar .workspace-nav-history:hover svg {
-  color: #67e8f9 !important;
+  color: #ffffff !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-history,
 [data-theme="light"] .workspace-sidebar .workspace-nav-history {
-  background: rgba(6, 182, 212, 0.08) !important;
-  border-color: rgba(8, 145, 178, 0.24) !important;
+  background: rgba(1, 180, 212, 0.12) !important;
+  border-color: rgba(1, 148, 174, 0.45) !important;
+  color: #007B91 !important;
 }
 :root:not(.dark) .workspace-sidebar .workspace-nav-history svg,
 [data-theme="light"] .workspace-sidebar .workspace-nav-history svg {
-  color: #0891b2 !important;
+  color: #0194AE !important;
 }
 :root:not(.dark) .workspace-sidebar .sidebar-history-toggle-bar,
 [data-theme="light"] .workspace-sidebar .sidebar-history-toggle-bar {
-  color: #0891b2 !important;
+  color: #007B91 !important;
 }
 
 /* Collapsed Rail Centering (Strictly 40x40 at x = 32px) */
@@ -9730,7 +9749,7 @@ input.workspace-followup-input:active,
 .agflow-landing .site-navbar .landing-mobile-menu a { color: var(--text); }
 .agflow-landing .site-navbar .landing-search-trigger { min-height: 38px; }
 .agflow-landing :where(a,button,summary):focus-visible { outline: 2px solid var(--agent-executor); outline-offset: 3px; }
-.agflow-landing section[id] { scroll-margin-top: 84px; }
+.agflow-landing section[id] { scroll-margin-top: 24px; }
 
 .agflow-hero {
   position: relative;
@@ -9806,11 +9825,19 @@ input.workspace-followup-input:active,
 .agflow-preview-foot span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .agflow-preview-foot svg { width: 12px; height: 12px; color: var(--agent-planner); }
 
-.agflow-value,.agflow-architecture,.agflow-lifecycle,.agflow-capabilities,.agflow-faq { padding: clamp(68px, 8vw, 108px) clamp(20px, 5vw, 76px); border-bottom: 1px solid var(--border); }
+.agflow-value,.agflow-architecture,.agflow-lifecycle,.agflow-capabilities,.agflow-faq { padding: clamp(48px, 6vw, 76px) clamp(20px, 5vw, 76px); border-bottom: 1px solid var(--border); }
 .agflow-value { display: block; background: var(--bg-elevated); }
-.agflow-section-intro { width: min(100%, 540px); }
-.agflow-section-intro h2,.agflow-review-copy h2 { margin-top: 16px; font-size: clamp(32px,3.5vw,46px); line-height: 1.08; }
-.agflow-section-intro > p,.agflow-review-copy > p { margin-top: 16px; color: var(--text-muted); font-size: 14px; line-height: 1.72; }
+.agflow-architecture, .agflow-lifecycle, .agflow-capabilities {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.agflow-section-intro { width: min(100%, 720px); margin-inline: auto; text-align: center; }
+.agflow-section-intro .agflow-eyebrow { margin-inline: auto; }
+.agflow-section-intro h2,.agflow-review-copy h2 { margin-top: 16px; font-size: clamp(32px,3.5vw,46px); line-height: 1.08; text-align: center; }
+.agflow-section-intro > p,.agflow-review-copy > p { margin-top: 16px; color: var(--text-muted); font-size: 14px; line-height: 1.72; text-align: center; margin-inline: auto; }
 
 /* Pulse Indicator */
 .agflow-indicator-pulse {

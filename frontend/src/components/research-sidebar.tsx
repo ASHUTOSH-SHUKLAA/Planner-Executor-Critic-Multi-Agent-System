@@ -55,6 +55,7 @@ interface ResearchSidebarProps {
   onOpenSavedReports?: () => void;
   savedReportsCount?: number;
   liveWorkflowItem?: WorkflowListItem | null;
+  adminMode?: boolean;
 }
 
 export function ResearchSidebar({
@@ -64,6 +65,7 @@ export function ResearchSidebar({
   onOpenSavedReports,
   savedReportsCount = 0,
   liveWorkflowItem,
+  adminMode = false,
 }: ResearchSidebarProps) {
   const router = useRouter();
   const { token, user, logout, updateProfile } = useAuth();
@@ -165,39 +167,46 @@ export function ResearchSidebar({
         data-workspace-sidebar="true"
         collapsible="icon"
         variant="sidebar"
-        className={`workspace-sidebar ${!mounted ? "is-initial-load" : ""}`}
+        className={`workspace-sidebar ${adminMode ? "is-admin-sidebar" : ""} ${!mounted ? "is-initial-load" : ""}`}
       >
-        <SidebarHeader className={`workspace-sidebar-header ${isCollapsed ? "is-collapsed" : ""}`}>
+        <SidebarHeader className={`workspace-sidebar-header ${isCollapsed || adminMode ? "is-collapsed" : ""}`}>
           <div className="sidebar-brand-row">
             <button
               type="button"
               className="sidebar-brand cursor-pointer bg-transparent border-0 p-0 text-left group/brand"
-              onClick={isCollapsed ? toggleSidebar : undefined}
-              title={isCollapsed ? "Expand sidebar (⌘B)" : undefined}
+              onClick={adminMode ? () => router.push("/") : isCollapsed ? toggleSidebar : undefined}
+              title={adminMode ? "Return to Workspace" : isCollapsed ? "Expand sidebar (⌘B)" : undefined}
             >
               <div className="sidebar-brand-icon-wrap relative flex items-center justify-center h-8 w-8 shrink-0">
-                <BrandMark className={`sidebar-expand-mark h-8 w-8 shrink-0 transition-opacity duration-150 ${isCollapsed ? "group-hover/brand:opacity-0" : ""}`} />
-                {isCollapsed && (
+                <BrandMark className={`sidebar-expand-mark h-8 w-8 shrink-0 transition-opacity duration-150 ${!adminMode && isCollapsed ? "group-hover/brand:opacity-0" : ""}`} />
+                {!adminMode && isCollapsed && (
                   <PanelLeftOpen className="absolute inset-0 m-auto h-5 w-5 text-[#6259b5] dark:text-[#8980D8] opacity-0 group-hover/brand:opacity-100 transition-opacity duration-150" />
                 )}
               </div>
-              <span className="sidebar-brand-copy overflow-hidden whitespace-nowrap">
-                <span className="sidebar-brand-name font-bold tracking-tight text-sm">Synora</span>
-              </span>
+              {!adminMode && (
+                <span className="sidebar-brand-copy overflow-hidden whitespace-nowrap">
+                  <span className="sidebar-brand-name font-bold tracking-tight text-sm">Synora</span>
+                </span>
+              )}
             </button>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="sidebar-collapse-button shrink-0"
-              title="Collapse sidebar (⌘B)"
-              aria-label="Collapse sidebar"
-              tabIndex={isCollapsed ? -1 : 0}
-            >
-              <PanelLeftClose className="h-4 w-4" aria-hidden="true" strokeWidth={1.5} />
-            </button>
+            {!adminMode && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="sidebar-collapse-button shrink-0"
+                title="Collapse sidebar (⌘B)"
+                aria-label="Collapse sidebar"
+                tabIndex={isCollapsed ? -1 : 0}
+              >
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" strokeWidth={1.5} />
+              </button>
+            )}
           </div>
         </SidebarHeader>
 
+        {adminMode ? (
+          <SidebarContent className="workspace-sidebar-content flex-1" />
+        ) : (
         <SidebarContent className="workspace-sidebar-content">
           <SidebarGroup className="sidebar-navigation-group">
             <SidebarGroupContent>
@@ -343,19 +352,22 @@ export function ResearchSidebar({
             </div>
           </SidebarGroup>
         </SidebarContent>
+        )}
 
         <SidebarFooter className="workspace-sidebar-footer">
           <div className="sidebar-rail-divider" />
-          <button
-            type="button"
-            className="sidebar-rail-toggle"
-            onClick={toggleSidebar}
-            aria-label="Expand sidebar (⌘B)"
-            title="Expand sidebar (⌘B)"
-            tabIndex={isCollapsed ? 0 : -1}
-          >
-            <PanelLeftOpen aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
-          </button>
+          {!adminMode && (
+            <button
+              type="button"
+              className="sidebar-rail-toggle"
+              onClick={toggleSidebar}
+              aria-label="Expand sidebar (⌘B)"
+              title="Expand sidebar (⌘B)"
+              tabIndex={isCollapsed ? 0 : -1}
+            >
+              <PanelLeftOpen aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
+            </button>
+          )}
           <div className="sidebar-account" ref={profileMenuRef} data-profile-menu>
             {isProfileOpen && <button className="sidebar-account-dismiss" type="button" aria-label="Close account menu" onClick={() => setIsProfileOpen(false)} />}
             {isProfileOpen && <div className="sidebar-account-menu">
@@ -423,7 +435,7 @@ export function ResearchSidebar({
                   <small suppressHydrationWarning>Staff Admin</small>
                 )}
               </div>
-              {isCollapsed && (
+              {!adminMode && isCollapsed && (
                 <button
                   type="button"
                   className="sidebar-account-action"
@@ -434,6 +446,11 @@ export function ResearchSidebar({
                 >
                   <PanelLeftOpen className="h-3.5 w-3.5" /> Expand sidebar
                 </button>
+              )}
+              {adminMode && (
+                <a href="/" className="sidebar-account-action">
+                  <House className="h-3.5 w-3.5" /> Workspace
+                </a>
               )}
               {user?.role === "admin" && <a href="/admin" className="sidebar-account-action"><ShieldCheck /> Admin console</a>}
               <button type="button" className="sidebar-account-action is-danger" onClick={logout}><LogOut /> Sign out</button>

@@ -271,6 +271,47 @@ def clean_inline_markdown(text: str) -> str:
 _IMAGE_CACHE: Dict[str, bytes] = {}
 
 
+def prefetch_markdown_images(markdown_content: str):
+    """
+    Prefetches all remote images found in markdown simultaneously in parallel.
+    Capped at a strict 0.6-second timeout to guarantee instantaneous PDF downloads.
+    """
+    if not markdown_content or httpx is None:
+        return
+
+    import concurrent.futures
+
+    urls = re.findall(r"!\[[^\]]*\]\((https?://[^)\s]+(?:\s+[^)]+)?)\)", markdown_content)
+    clean_urls = []
+    for u in urls:
+        raw_u = u.split()[0].strip().strip('"').strip("'")
+        if raw_u.startswith("http") and raw_u not in _IMAGE_CACHE:
+            clean_urls.append(raw_u)
+
+    if not clean_urls:
+        return
+
+    headers = {
+        "User-Agent": "Synora/1.0 (https://synora.ai; research@synora.ai)",
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+    }
+
+    def _fetch_one(target_url: str):
+        try:
+            with httpx.Client(follow_redirects=True, timeout=0.6) as client:
+                resp = client.get(target_url, headers=headers)
+                if resp.status_code == 200 and len(resp.content) > 100:
+                    _IMAGE_CACHE[target_url] = resp.content
+        except Exception:
+            pass
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(clean_urls), 8)) as executor:
+            list(executor.map(_fetch_one, clean_urls, timeout=0.8))
+    except Exception:
+        pass
+
+
 def fetch_image_flowable(
     url: str,
     alt: str = "",
@@ -282,7 +323,7 @@ def fetch_image_flowable(
     Downloads an image from a URL using httpx with Wikimedia/CDN-compatible headers,
     normalizes format using PIL, scales within bounds, and returns a centered
     ReportLab KeepTogether flowable with optional caption.
-    Uses in-memory caching and strict 2.5s timeouts to prevent PDF download delays.
+    Uses in-memory caching and strict sub-second timeouts to guarantee instant PDF downloads.
     """
     if not url or not url.startswith("http"):
         return None
@@ -308,37 +349,21 @@ def fetch_image_flowable(
     }
 
     if not raw_bytes:
-        try:
-            if httpx is not None:
-                with httpx.Client(follow_redirects=True, timeout=2.5) as client:
-                    resp = client.get(url, headers=headers)
-                    if resp.status_code == 200 and len(resp.content) > 100:
-                        raw_bytes = resp.content
-                        _IMAGE_CACHE[url] = raw_bytes
-                    elif fallback_url and fallback_url != url:
-                        if fallback_url in _IMAGE_CACHE:
-                            raw_bytes = _IMAGE_CACHE[fallback_url]
-                        else:
-                            fb_resp = client.get(fallback_url, headers=headers)
-                            if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
-                                raw_bytes = fb_resp.content
-                                _IMAGE_CACHE[fallback_url] = raw_bytes
-            else:
-                req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=2.5) as response:
-                    raw_bytes = response.read()
-                    _IMAGE_CACHE[url] = raw_bytes
-        except Exception:
-            # If primary request fails, check or fetch fallback with quick 2s timeout
+        if fallback_url and fallback_url in _IMAGE_CACHE:
+            raw_bytes = _IMAGE_CACHE[fallback_url]
+        else:
             try:
-                if fallback_url in _IMAGE_CACHE:
-                    raw_bytes = _IMAGE_CACHE[fallback_url]
-                elif httpx is not None and fallback_url and fallback_url != url:
-                    with httpx.Client(follow_redirects=True, timeout=2.0) as client:
-                        fb_resp = client.get(fallback_url, headers=headers)
-                        if fb_resp.status_code == 200 and len(fb_resp.content) > 100:
-                            raw_bytes = fb_resp.content
-                            _IMAGE_CACHE[fallback_url] = raw_bytes
+                if httpx is not None:
+                    with httpx.Client(follow_redirects=True, timeout=0.4) as client:
+                        resp = client.get(url, headers=headers)
+                        if resp.status_code == 200 and len(resp.content) > 100:
+                            raw_bytes = resp.content
+                            _IMAGE_CACHE[url] = raw_bytes
+                else:
+                    req = urllib.request.Request(url, headers=headers)
+                    with urllib.request.urlopen(req, timeout=0.4) as response:
+                        raw_bytes = response.read()
+                        _IMAGE_CACHE[url] = raw_bytes
             except Exception:
                 raw_bytes = None
 
@@ -403,6 +428,7 @@ def generate_workflow_pdf(
     Builds a complete, publication-ready PDF document from research outputs
     and returns the binary PDF bytes.
     """
+    prefetch_markdown_images(markdown_content)
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,

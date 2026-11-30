@@ -618,19 +618,6 @@ export function LandingView() {
             ))}
           </div>
         </section>
-
-        {/* FINAL CTA */}
-        <section className="agflow-final-cta" aria-labelledby="agflow-cta-title">
-          <div className="agflow-final-cta-inner">
-            <div>
-              <span className="agflow-eyebrow">Your next question is a good start</span>
-              <h2 id="agflow-cta-title">Have something worth investigating?</h2>
-            </div>
-            <Link href="/signup" className="agflow-button agflow-button-primary">
-              Launch workspace <ArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
       </main>
 
       {/* FOOTER */}
@@ -654,7 +641,6 @@ export function LandingView() {
               Home
             </a>
           </div>
-          <small>Think. Investigate. Validate. Synthesize.</small>
         </div>
       </footer>
     </div>

@@ -185,24 +185,16 @@ export default function AdminPage() {
   }
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen={false} open={false}>
       <div className="workspace-shell flex h-screen w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
         <ResearchSidebar
+          adminMode
           onNewResearch={() => router.push("/")}
           onSelectWorkflow={(id) => router.push(`/?workflow_id=${id}`)}
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
-          <header className="workspace-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-elevated)]/90 px-4 sm:px-6 backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-[var(--text)]">Platform Administration</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-            </div>
-          </header>
-
           <main className="admin-console flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
-        {/* Header - Clean text-only title and description (logo and live telemetry removed as requested) */}
+        {/* Header - Clean text-only title and description */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-zinc-200 dark:border-zinc-800/80 pb-6">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
@@ -213,7 +205,8 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <div className="flex items-center self-start sm:self-auto shrink-0">
+          <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+            <ThemeToggle />
             <button
               onClick={() => loadData(selectedUser)}
               disabled={loading}
@@ -467,31 +460,31 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Spacious Table Container */}
+            {/* Table Container */}
             <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden shadow-xs w-full">
               <div className="overflow-x-auto w-full">
-                <table className="w-full text-left text-xs text-zinc-600 dark:text-zinc-400 border-collapse">
+                <table className="w-full text-left text-xs text-zinc-600 dark:text-zinc-400 border-collapse table-fixed min-w-[760px]">
                   <thead className="bg-zinc-100/90 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
                     <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                      <th scope="col" className="py-3.5 px-6 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[36%] min-w-[240px]">
+                      <th scope="col" className="py-3.5 px-5 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[38%]">
                         Task Objective
                       </th>
-                      <th scope="col" className="py-3.5 px-6 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[18%] min-w-[140px]">
+                      <th scope="col" className="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[18%]">
                         Researcher
                       </th>
-                      <th scope="col" className="py-3.5 px-5 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[11%] min-w-[100px]">
+                      <th scope="col" className="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[11%]">
                         Status
                       </th>
-                      <th scope="col" className="py-3.5 px-5 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[10%] min-w-[85px]">
+                      <th scope="col" className="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[9%]">
                         Tokens
                       </th>
-                      <th scope="col" className="py-3.5 px-5 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[9%] min-w-[80px]">
+                      <th scope="col" className="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[8%]">
                         Est. Cost
                       </th>
-                      <th scope="col" className="py-3.5 px-5 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[11%] min-w-[95px]">
+                      <th scope="col" className="py-3.5 px-3 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 w-[8%]">
                         Date
                       </th>
-                      <th scope="col" className="py-3.5 px-6 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 text-right w-[10%] min-w-[90px]">
+                      <th scope="col" className="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider text-zinc-700 dark:text-zinc-300 text-right w-[8%]">
                         Actions
                       </th>
                     </tr>
@@ -532,12 +525,12 @@ export default function AdminPage() {
                           className="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40 transition-colors"
                         >
                           {/* Task Objective */}
-                          <td className="py-4.5 px-6 align-middle">
-                            <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 line-clamp-2 leading-snug break-words">
+                          <td className="py-4 px-5 align-middle">
+                            <div className="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 line-clamp-2 leading-snug break-words">
                               {wf.task}
                             </div>
                             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                              <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-800 truncate max-w-[220px]">
+                              <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 rounded border border-zinc-200/60 dark:border-zinc-800 truncate max-w-[180px]">
                                 {wf.workflow_id}
                               </span>
                               <button
@@ -555,16 +548,16 @@ export default function AdminPage() {
                           </td>
 
                           {/* Researcher */}
-                          <td className="py-4.5 px-6 align-middle">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-[#6259b5] to-[#12B9D5] text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
+                          <td className="py-4 px-4 align-middle">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="h-7 w-7 rounded-full bg-gradient-to-tr from-[#6259b5] to-[#12B9D5] text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
                                 {(wf.user_name || "U").charAt(0).toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate text-xs">
                                   {wf.user_name || "Unknown"}
                                 </div>
-                                <div className="text-[11px] text-zinc-400 font-mono truncate">
+                                <div className="text-[10px] text-zinc-400 font-mono truncate">
                                   {wf.user_email || "no email"}
                                 </div>
                               </div>
@@ -572,59 +565,59 @@ export default function AdminPage() {
                           </td>
 
                           {/* Status */}
-                          <td className="py-4.5 px-5 whitespace-nowrap align-middle">
+                          <td className="py-4 px-3 whitespace-nowrap align-middle">
                             {wf.status === "COMPLETED" ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold">
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                 <span>COMPLETED</span>
                               </span>
                             ) : wf.status === "FAILED" ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2.5 py-1 text-[11px] font-semibold">
-                                <XCircle className="h-3.5 w-3.5 text-rose-500" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2 py-0.5 text-[10px] font-semibold">
+                                <XCircle className="h-3 w-3 text-rose-500" />
                                 <span>FAILED</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#12B9D5]/15 text-[#0d9488] dark:text-[#12B9D5] border border-[#12B9D5]/30 px-2.5 py-1 text-[11px] font-semibold">
-                                <Clock className="h-3.5 w-3.5 animate-spin" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#12B9D5]/15 text-[#0d9488] dark:text-[#12B9D5] border border-[#12B9D5]/30 px-2 py-0.5 text-[10px] font-semibold">
+                                <Clock className="h-3 w-3 animate-spin" />
                                 <span>{wf.status || "RUNNING"}</span>
                               </span>
                             )}
                           </td>
 
                           {/* Tokens */}
-                          <td className="py-4.5 px-5 whitespace-nowrap align-middle">
-                            <span className="inline-flex items-center gap-1 font-mono font-medium text-zinc-800 dark:text-zinc-200 bg-zinc-100/70 dark:bg-zinc-900/70 px-2.5 py-1 rounded-lg border border-zinc-200/50 dark:border-zinc-800/50">
+                          <td className="py-4 px-3 whitespace-nowrap align-middle">
+                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-800 dark:text-zinc-200">
                               <Cpu className="h-3 w-3 text-purple-500" />
                               {wf.total_tokens.toLocaleString()}
                             </span>
                           </td>
 
                           {/* Est. Cost */}
-                          <td className="py-4.5 px-5 whitespace-nowrap align-middle">
-                            <span className="inline-flex items-center font-mono font-medium text-amber-600 dark:text-[#F3B765] bg-amber-500/10 dark:bg-[#F3B765]/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+                          <td className="py-4 px-3 whitespace-nowrap align-middle">
+                            <span className="inline-flex items-center font-mono text-[11px] text-amber-600 dark:text-[#F3B765]">
                               ${wf.estimated_cost_usd.toFixed(4)}
                             </span>
                           </td>
 
                           {/* Date */}
-                          <td className="py-4.5 px-5 whitespace-nowrap text-zinc-500 dark:text-zinc-400 text-xs align-middle">
+                          <td className="py-4 px-3 whitespace-nowrap text-zinc-500 dark:text-zinc-400 text-[11px] align-middle">
                             {wf.created_at}
                           </td>
 
                           {/* Actions */}
-                          <td className="py-4.5 px-6 whitespace-nowrap text-right align-middle">
+                          <td className="py-4 px-4 whitespace-nowrap text-right align-middle">
                             <button
                               onClick={() => handleDownload(wf.workflow_id, "pdf")}
                               disabled={downloadingId === wf.workflow_id}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-rose-500 dark:hover:text-rose-400 hover:border-rose-500/30 hover:bg-rose-500/10 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-rose-500 dark:hover:text-rose-400 hover:border-rose-500/30 hover:bg-rose-500/10 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                               title="Download Publication-Ready PDF Report"
                             >
                               {downloadingId === wf.workflow_id ? (
-                                <RefreshCw className="h-3.5 w-3.5 animate-spin text-rose-500" />
+                                <RefreshCw className="h-3 w-3 animate-spin text-rose-500" />
                               ) : (
-                                <FileDown className="h-3.5 w-3.5 text-rose-500" />
+                                <FileDown className="h-3 w-3 text-rose-500" />
                               )}
-                              <span>Export .pdf</span>
+                              <span>PDF</span>
                             </button>
                           </td>
                         </tr>
