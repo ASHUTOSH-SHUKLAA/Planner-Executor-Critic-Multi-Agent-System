@@ -27,7 +27,6 @@ import {
   Sparkles,
   ArrowRight,
   RefreshCw,
-  ExternalLink,
   Bookmark,
   X,
   Globe,
@@ -345,17 +344,11 @@ export default function HistoryPage() {
 
                     <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
-                        onClick={() => router.push(`/?workflow_id=${wf.workflow_id}`)}
-                        className="px-2 py-1 rounded-lg border border-[#6259b5]/30 bg-[#efedff]/60 dark:bg-[#8980d8]/20 text-[10px] font-semibold text-[#6259b5] dark:text-[#c6c2fa]"
-                      >
-                        View
-                      </button>
-                      <button
                         onClick={() => handleDownload(wf.workflow_id, "pdf")}
                         disabled={downloadingId === `${wf.workflow_id}_pdf`}
-                        className="px-2 py-1 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[10px] font-medium text-rose-500"
+                        className="px-2.5 py-1 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[10px] font-semibold text-rose-500 cursor-pointer disabled:opacity-50"
                       >
-                        PDF
+                        {downloadingId === `${wf.workflow_id}_pdf` ? "Downloading…" : ".PDF"}
                       </button>
                     </div>
                   </div>
@@ -417,23 +410,15 @@ export default function HistoryPage() {
                         {wf.created_at}
                       </td>
                       <td className="py-4 px-4 sm:px-6 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={() => router.push(`/?workflow_id=${wf.workflow_id}`)}
-                            title="View Report in Workspace"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#6259b5]/30 bg-[#efedff]/60 dark:bg-[#8980d8]/20 text-[11px] font-semibold text-[#6259b5] dark:text-[#c6c2fa] hover:bg-[#6259b5] hover:text-white dark:hover:bg-[#8980d8] dark:hover:text-white transition-all shadow-xs cursor-pointer"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            <span>View</span>
-                          </button>
+                        <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
                           <button
                             onClick={() => handleDownload(wf.workflow_id, "pdf")}
                             disabled={downloadingId === `${wf.workflow_id}_pdf`}
                             title="Download Publication-Ready PDF Report"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-medium text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] text-[11px] font-semibold text-[#1b2235] dark:text-[#ffffff] hover:bg-[#eef1f8] dark:hover:bg-[#1b2235] transition-colors shadow-xs cursor-pointer disabled:opacity-50"
                           >
-                            <FileDown className="h-3 w-3 text-rose-500" />
-                            <span>.PDF</span>
+                            <FileDown className="h-3.5 w-3.5 text-rose-500" />
+                            <span>{downloadingId === `${wf.workflow_id}_pdf` ? "Downloading…" : ".PDF"}</span>
                           </button>
                         </div>
                       </td>

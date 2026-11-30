@@ -204,15 +204,12 @@ export default function AdminPage() {
         />
         <div className="flex-1 flex flex-col min-w-0 h-screen max-h-screen overflow-y-auto">
           <main className="admin-console flex-1 w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-12 pt-12 sm:pt-16 pb-16 flex flex-col gap-8">
-        {/* Header - Clean text-only title and description */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-zinc-200 dark:border-zinc-800/80 pb-6">
+        {/* Header - Clean text-only title */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800/80 pb-5">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
               Platform Administration
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
-              Centralized multi-agent orchestrator telemetry, researcher accounts, workflow lifecycle monitoring, and system audit logs.
-            </p>
           </div>
 
           <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
