@@ -215,7 +215,7 @@ def init_db():
         cursor.execute("SELECT id FROM users WHERE role = 'admin' LIMIT 1;")
         admin = cursor.fetchone()
         if not admin:
-            admin_email = "admin@triadflow.ai"
+            admin_email = "admin@synora.ai"
             _exec(cursor, "SELECT id FROM users WHERE email = ?;", (admin_email,))
             existing = cursor.fetchone()
             if not existing:

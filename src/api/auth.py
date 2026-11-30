@@ -64,6 +64,7 @@ TRUSTED_AUTHENTIC_DOMAINS = {
     "zoho.com", "zohomail.in", "aol.com", "fastmail.com", "gmx.com",
     "mail.com", "yandex.com", "tutanota.com", "tutamail.com", "hey.com",
     "example.com", "example.org", "example.net",
+    "synora.ai", "synora.io", "synora.com", "synora.org",
     "triadflow.ai", "triadflow.io", "triadflow.com", "triadflow.org", "localhost",
 }
 
@@ -233,7 +234,11 @@ def is_admin_email_address(email: str) -> bool:
     env_admins = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
     if cleaned in env_admins:
         return True
-    if cleaned in ("admin@triadflow.ai", "admin@triadflow.io", "admin@triadflow.com") or cleaned.startswith("admin@triadflow."):
+    if (
+        cleaned in ("admin@synora.ai", "admin@synora.io", "admin@synora.com", "admin@triadflow.ai", "admin@triadflow.io", "admin@triadflow.com")
+        or cleaned.startswith("admin@synora.")
+        or cleaned.startswith("admin@triadflow.")
+    ):
         return True
     return False
 

@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](src/api/main.py)
 [![Google Gemini](https://img.shields.io/badge/LLM-Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)](src/llm/gemini_provider.py)
 [![PostgreSQL / SQLite](https://img.shields.io/badge/Database-Postgres_16_%2F_SQLite-336791?style=for-the-badge&logo=postgresql&logoColor=white)](src/api/database.py)
-[![Backend Tests](https://img.shields.io/badge/Pytest-65_Offline_Passed_%2B_4_Live-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![Backend Tests](https://img.shields.io/badge/Pytest-66_Offline_Passed_%2B_4_Live-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 [![Frontend Checks](https://img.shields.io/badge/Frontend_Checks-123_Passed-brightgreen?style=for-the-badge&logo=node.js&logoColor=white)](frontend/scripts/)
 
 ---
@@ -121,7 +121,7 @@ Web UI: `http://localhost:3000`
   ```powershell
   python -m pytest -v -k "not live"
   ```
-  Verified result: **65 passed, 0 failed, 4 deselected** (`test_live_*` tests require outbound Gemini API access) across 13 test modules in `tests/`.
+  Verified result: **66 passed, 0 failed, 4 deselected** (`test_live_*` tests require outbound Gemini API access) across 13 test modules in `tests/`.
 - **Frontend Verification Scripts**:
   ```powershell
   npm --prefix frontend test
@@ -132,7 +132,7 @@ Web UI: `http://localhost:3000`
 
 ## Known Limitations & Future Scope
 
-- **DAG Cycle Detection**: `Plan.validate_plan_dag` checks duplicate IDs, unknown dependencies, and self-loops; multi-node cycles are caught at runtime via deadlock detection rather than schema validation. Adding topological/DFS validation in `Plan.validate_plan_dag` is planned.
 - **Benchmark Coverage**: `benchmarks/tasks.json` defines 20 tasks across 5 categories, while `benchmarks/results.md` currently records only `TASK-001` (`443.72s`). Full sequential-vs-parallel multi-task benchmarking remains future work.
-- **PDF Cache Bounding**: `_REPORT_PDF_CACHE` in `src/api/routes/workflows.py` is an unbounded in-memory dictionary; adding an LRU limit or Redis-backed cache is planned.
-- **Synthesizer Step Filtering**: Filtering `state.step_outputs` strictly to `PASSED` step IDs in `state.plan.steps` after replanning is planned.
+- **Production JWT Configuration**: `src/api/auth.py` includes a development fallback `JWT_SECRET`; production deployments must always configure a strong `JWT_SECRET` environment variable.
+- **Live LLM API Dependency**: The 4 `test_live_*` pytest cases require outbound Google Gemini API access and are deselected in offline CI runs (`-k "not live"`).
+- **Provider State Failover**: When `GeminiProvider._call_with_retry` fails over to a secondary model, it updates `self.default_model` on that provider instance.

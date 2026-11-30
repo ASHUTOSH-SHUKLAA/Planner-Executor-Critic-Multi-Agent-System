@@ -196,7 +196,7 @@ def test_rbac_admin_endpoints():
     # 3. Seeded Admin user logs in
     admin_login = client.post(
         "/api/auth/login",
-        json={"email": "admin@triadflow.ai", "password": "AdminPass123!"},
+        json={"email": "admin@synora.ai", "password": "AdminPass123!"},
     )
     assert admin_login.status_code == 200
     admin_token = admin_login.json()["access_token"]
@@ -372,7 +372,7 @@ def test_admin_cannot_execute_research_workflow():
     # 1. Admin login
     admin_login = client.post(
         "/api/auth/login",
-        json={"email": "admin@triadflow.ai", "password": "AdminPass123!"},
+        json={"email": "admin@synora.ai", "password": "AdminPass123!"},
     )
     assert admin_login.status_code == 200
     admin_token = admin_login.json()["access_token"]
@@ -430,7 +430,7 @@ def test_google_auth_registration_and_login_flow():
 
 def test_google_auth_admin_role_assignment():
     """Verify Google OAuth assigns admin role to recognized administrative email addresses."""
-    mock_admin_token = "mock-google-admin@triadflow.ai:Chief Admin"
+    mock_admin_token = "mock-google-admin@synora.ai:Chief Admin"
     resp = client.post("/api/auth/google", json={"credential": mock_admin_token})
     assert resp.status_code == 200
     auth_data = resp.json()
