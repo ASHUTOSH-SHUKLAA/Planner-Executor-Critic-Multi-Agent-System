@@ -72,12 +72,12 @@ def get_user_workflows(
     records = list_user_workflows(user_id=current_user["id"], limit=limit)
     return [
         WorkflowSummaryResponse(
-            workflow_id=r["workflow_id"],
-            task=r["task"],
-            status=r["status"],
-            total_tokens=r["total_tokens"],
-            estimated_cost_usd=r["estimated_cost_usd"],
-            created_at=str(r["created_at"]),
+            workflow_id=str(r.get("workflow_id") or ""),
+            task=str(r.get("task") or "Untitled Research"),
+            status=str(r.get("status") or "COMPLETED"),
+            total_tokens=int(r.get("total_tokens") or 0),
+            estimated_cost_usd=float(r.get("estimated_cost_usd") or 0.0),
+            created_at=str(r.get("created_at") or ""),
         )
         for r in records
     ]

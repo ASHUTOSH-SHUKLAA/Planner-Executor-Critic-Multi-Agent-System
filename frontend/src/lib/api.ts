@@ -394,14 +394,29 @@ export async function apiUpdateProfile(token: string, name: string): Promise<Use
  */
 export async function apiListWorkflows(token: string, limit: number = 500): Promise<WorkflowListItem[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
+    let res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
 
+    // Retry once on transient Render gateway/cold-start errors
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 2500));
+      res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+    }
+
     if (!res.ok) {
-      throw new Error("Failed to fetch workflow history");
+      let detail = "";
+      try {
+        const errBody = await res.json();
+        detail = errBody?.detail ? `: ${errBody.detail}` : "";
+      } catch {}
+      throw new Error(`Failed to fetch workflow history (${res.status}${detail})`);
     }
 
     return res.json();
