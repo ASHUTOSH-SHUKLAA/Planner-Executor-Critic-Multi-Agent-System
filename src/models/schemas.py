@@ -136,9 +136,10 @@ class Plan(BaseModel):
     @model_validator(mode="after")
     def validate_plan_dag(self) -> "Plan":
         """
-        Validates two critical DAG requirements:
+        Validates three critical DAG requirements:
         1. Step IDs must be unique.
-        2. All listed dependencies must refer to valid, preceding step_ids.
+        2. All listed dependencies must refer to valid step_ids (no self-loops).
+        3. The dependency graph must be acyclic (verified via Kahn's topological sort).
         """
         step_ids = set()
         for step in self.steps:
@@ -146,7 +147,10 @@ class Plan(BaseModel):
                 raise ValueError(f"Duplicate step_id found: '{step.step_id}'")
             step_ids.add(step.step_id)
 
-        # Ensure all dependencies point to known steps
+        # Ensure all dependencies point to known steps and build adjacency for cycle check
+        in_degree: Dict[str, int] = {s.step_id: 0 for s in self.steps}
+        dependents: Dict[str, List[str]] = {s.step_id: [] for s in self.steps}
+
         for step in self.steps:
             for dep in step.dependencies:
                 if dep not in step_ids:
@@ -157,6 +161,23 @@ class Plan(BaseModel):
                     raise ValueError(
                         f"Step '{step.step_id}' cannot depend on itself."
                     )
+                in_degree[step.step_id] += 1
+                dependents[dep].append(step.step_id)
+
+        # Kahn's topological sort to reject multi-node cycles (e.g. A -> B -> A)
+        queue = [sid for sid, deg in in_degree.items() if deg == 0]
+        visited_count = 0
+        while queue:
+            curr = queue.pop(0)
+            visited_count += 1
+            for nxt in dependents[curr]:
+                in_degree[nxt] -= 1
+                if in_degree[nxt] == 0:
+                    queue.append(nxt)
+
+        if visited_count != len(self.steps):
+            raise ValueError("Circular dependency detected in plan DAG.")
+
         return self
 
 

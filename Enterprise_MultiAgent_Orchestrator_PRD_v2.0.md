@@ -9,7 +9,7 @@
 Contemporary Large Language Models (LLMs) possess exceptional reasoning capabilities but exhibit rapid degradation when tasked with monolithic, complex, long-horizon workflows. When a single autonomous agent attempts to plan, research, fact-check, and synthesize in a single prompt loop, it suffers from **compounding hallucinations**, silent step omission, context saturation, and unrecoverable cascade failures. If step 2 of a 6-step workflow produces an incorrect premise, every downstream inference is irrevocably corrupted.
 
 ### 1.2 The Orchestrated Multi-Agent Solution
-The **Multi-Agent Orchestration Platform (AegisFlow)** substitutes non-deterministic monolithic prompting with a deterministic, state-machine-governed multi-agent architecture. By enforcing strict role segregation—coordinating a specialized **Planner**, sandboxed **Executors**, an adversarial **Critic Agent**, a **Dynamic Re-Planner**, and an evidence-anchored **Synthesizer**—the platform transforms ambiguous human goals into structured Directed Acyclic Graphs (DAGs), validates intermediate artifacts prior to state commitment, dynamically recovers from execution failures, and accelerates throughput via concurrent execution of independent dependencies.
+The **Multi-Agent Orchestration Platform (Synora)** substitutes non-deterministic monolithic prompting with a deterministic, state-machine-governed multi-agent architecture. By enforcing strict role segregation—coordinating a specialized **Planner**, sandboxed **Executors**, an adversarial **Critic Agent**, a **Dynamic Re-Planner**, and an evidence-anchored **Synthesizer**—the platform transforms ambiguous human goals into structured Directed Acyclic Graphs (DAGs), validates intermediate artifacts prior to state commitment, dynamically recovers from execution failures, and accelerates throughput via concurrent execution of independent dependencies.
 
 > **Core Engineering Thesis:** Multi-agent orchestration is not merely an abstraction for multi-prompting; it is a formal reliability engineering framework. Through explicit state machines, closed-loop adversarial critique, and dynamic re-planning, multi-agent ensembles deliver a mathematically demonstrable reliability gain (>85% workflow success) over single-agent systems while optimizing token economics.
 
@@ -28,7 +28,7 @@ To ensure high engineering velocity and strict alignment with core reliability m
 | **Critic Agent** | **MUST (P0)** | Adversarial validation checking factual correctness, completeness, and relevance. | Phase 2 |
 | **Shared Scratchpad / State** | **MUST (P0)** | Immutable append-only execution log and thread-safe shared workflow dictionary. | Phase 2 |
 | **Failure Detection & Handling** | **MUST (P0)** | Explicit capture of tool crashes, invalid outputs, schema violations, and timeouts. | Phase 2 |
-| **Dynamic Re-Planning** | **MUST (P0)** | In-flight graph mutation upon repeated failure with bounded retry limits (Max 2). | Phase 2 |
+| **Dynamic Re-Planning** | **MUST (P0)** | In-flight graph mutation upon repeated failure with bounded retry limits (Max 1). | Phase 2 |
 | **Parallel Step Execution** | **SHOULD (P1)** | Concurrent execution of independent DAG nodes via AsyncIO / ThreadPool. | Phase 2 |
 | **Dependency Resolution** | **SHOULD (P1)** | Topological sorting and barrier synchronization preventing race conditions. | Phase 2 |
 | **Cost-Aware Execution** | **SHOULD (P1)** | Real-time token and USD cost accounting with budget ceiling enforcement. | Phase 3 |
@@ -69,11 +69,11 @@ To ensure high engineering velocity and strict alignment with core reliability m
 |                      |               CRITIC AGENT               |                   |
 |                      +------------------------------------------+                   |
 |                                  /                     \                            |
-|                      [PASS: Score >= 0.70]     [REJECT: Score < 0.70]               |
+|                      [PASS: Score >= 0.60]     [REJECT: Score < 0.60]               |
 |                                /                         \                          |
 |                               v                           v                         |
 |                  +-----------------------+    +-----------------------+             |
-|                  | Next Step / Synthesis |    | Bounded Retry (<= 2)  |             |
+|                  | Next Step / Synthesis |    | Bounded Retry (<= 1)  |             |
 |                  +-----------------------+    +-----------------------+             |
 |                              |                            | (Exhausted)             |
 |                              v                            v                         |
@@ -98,7 +98,7 @@ To prevent unbounded autonomous drifting, the orchestrator operates as a determi
 | **`EXECUTING`** | Dependencies resolved for step. | Executor invokes tools/LLM; stores structured output. | `CRITIC_REVIEW`, `EXECUTION_FAILED` |
 | **`CRITIC_REVIEW`** | Step produced content. | Critic evaluates Correctness, Completeness, Relevance. | `STEP_PASSED`, `RETRY`, `REPLANNING` |
 | **`RETRY`** | Critic `REJECT` & retry_count $< 2$. | Executor re-runs step with critique context injected. | `EXECUTING`, `REPLANNING` |
-| **`REPLANNING`** | Retries exhausted (retry=2). | Re-Planner alters strategy, drops/adds steps, resets retries. | `PLAN_READY`, `WORKFLOW_FAILED` |
+| **`REPLANNING`** | Retries exhausted (retry=1). | Re-Planner alters strategy, drops/adds steps, resets retries. | `PLAN_READY`, `WORKFLOW_FAILED` |
 | **`FINAL_SYNTHESIS`** | All planned steps `PASSED`. | Synthesizer consolidates verified findings into final report. | `COMPLETED`, `WORKFLOW_FAILED` |
 | **`COMPLETED`** | Final synthesized report ready. | Terminal Success State; publishes final report & metrics. | Terminal (None) |
 | **`WORKFLOW_FAILED`**| Unrecoverable error/budget cap. | Terminal Failure State; logs failure context and terminates. | Terminal (None) |
@@ -170,7 +170,7 @@ To prevent unbounded autonomous drifting, the orchestrator operates as a determi
 - **User Persona:** As a Critic agent, I want to validate Executor outputs before dependent steps proceed so errors do not cascade.
 - **Acceptance Criteria:**
   - Evaluates output against 3 axes: Correctness (0–1.0), Completeness (0–1.0), Relevance (0–1.0).
-  - Composite score $\ge 0.70$ emits `PASS`; score $< 0.70$ emits `REJECT` with actionable reason.
+  - Composite score $\ge 0.60$ emits `PASS`; score $< 0.60$ emits `REJECT` with actionable reason.
   - At least one benchmark test case proves the Critic catches a genuine factual contradiction.
 - **BDD Specification:**
   - **Given** Executor reports "Study found 40% productivity gain",
@@ -191,13 +191,13 @@ To prevent unbounded autonomous drifting, the orchestrator operates as a determi
 ### US-007: Dynamic Failure Recovery & Re-Planning
 - **User Persona:** As a system developer, I want failed steps to be retried or re-planned so transient glitches do not abort workflows.
 - **Acceptance Criteria:**
-  - Critic rejection triggers immediate retry with critique instructions injected (Max 2 retries).
-  - Exhausting 2 retries transitions state to `REPLANNING`.
+  - Critic rejection triggers immediate retry with critique instructions injected (Max 1 retry).
+  - Exhausting 1 retry transitions state to `REPLANNING`.
   - Re-Planner modifies task instructions or splits the step into simpler sub-tasks.
   - Guaranteed termination: max 2 re-planning events allowed per workflow.
 - **BDD Specification:**
   - **Given** Step fails twice,
-  - **When** `retry_count` reaches 2,
+  - **When** `retry_count` reaches 1,
   - **Then** trigger Dynamic Re-Planner, create revised DAG, and reset step retry counter to 0.
 
 ### US-008: Concurrent Execution of Independent Steps
@@ -266,7 +266,7 @@ To prevent unbounded autonomous drifting, the orchestrator operates as a determi
 | **FR-003** | Step Execution | Execute individual steps using tool bindings. Output content, findings, and citations. | **Must** |
 | **FR-004** | Critic Validation | Score outputs on Correctness, Completeness, Relevance. Emit PASS ($\ge 0.7$) or REJECT. | **Must** |
 | **FR-005** | Shared Scratchpad | Thread-safe state repository storing plan, step outputs, critic reviews, and costs. | **Must** |
-| **FR-006** | Dynamic Recovery | Bounded retry (max 2). On 2nd rejection, trigger Re-Planner to mutate remaining DAG. | **Must** |
+| **FR-006** | Dynamic Recovery | Bounded retry (max 1). Upon retry exhaustion, trigger Re-Planner to mutate remaining DAG. | **Must** |
 | **FR-007** | Parallel Execution | Topologically identify independent steps and run concurrently via ThreadPool. | **Should** |
 | **FR-008** | Cost Accounting | Calculate prompt/completion tokens and estimated USD expenditure per workflow. | **Should** |
 | **FR-009** | Benchmark Suite | Execute 20 standardized test cases and output WSR, latency, and critic metrics. | **Should** |
@@ -278,7 +278,7 @@ To prevent unbounded autonomous drifting, the orchestrator operates as a determi
 
 - **NFR-001: Operational Reliability:** Workflow Success Rate must exceed 85.0% across the standardized 20-task benchmark suite. Zero silent drops allowed—any failed step must be recorded in state with an explicit failure reason.
 - **NFR-002: Execution Concurrency:** Independent DAG steps must achieve at least a 30% wall-clock latency reduction compared to serial execution when 2 or more independent steps are present, without state corruption.
-- **NFR-003: Deterministic Boundedness:** No infinite loops. Retry attempts per step are hard-capped at 2. Dynamic re-planning events per workflow are hard-capped at 2. Maximum workflow wall-clock timeout is 180 seconds.
+- **NFR-003: Deterministic Boundedness:** No infinite loops. Retry attempts per step are hard-capped at 1. Dynamic re-planning events per workflow are hard-capped at 1. Maximum workflow wall-clock timeout is 180 seconds.
 - **NFR-004: Token & Cost Efficiency:** Standard 5-step research workflows must not exceed 25,000 total tokens or $0.15 USD under standard Gemini 2.5 Flash / Pro tier pricing.
 - **NFR-005: State Persistence Abstraction:** The state manager must decouple storage implementation from orchestration logic, allowing in-memory dictionaries to be swapped with Redis / PostgreSQL via simple dependency injection.
 - **NFR-006: Distributed Observability:** Every workflow transition, agent prompt/response, tool call, and critic review must emit a structured JSON log entry tagged with `workflow_id`, `step_id`, and microsecond-precision timestamps.

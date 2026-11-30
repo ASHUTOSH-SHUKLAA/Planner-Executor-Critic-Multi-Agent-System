@@ -131,14 +131,20 @@ class SynthesizerAgent:
         domain_info = classify_task_domain(state.task)
         system_prompt = build_synthesizer_system_prompt(domain_info)
 
-        # Build structured step deliverables digest
+        # Build structured step deliverables digest (exclude obsolete/failed steps if a plan is active)
         steps_context = []
         step_title_map = {}
+        allowed_step_ids = None
         if state.plan:
+            allowed_step_ids = set()
             for s in state.plan.steps:
                 step_title_map[s.step_id] = s.title
+                if s.status.value not in ("FAILED", "SKIPPED"):
+                    allowed_step_ids.add(s.step_id)
 
         for step_id, output in state.step_outputs.items():
+            if allowed_step_ids is not None and step_id not in allowed_step_ids:
+                continue
             title = step_title_map.get(step_id, step_id)
             findings_str = "\n".join([f"- {kf}" for kf in output.key_findings]) if output.key_findings else "None"
             steps_context.append(

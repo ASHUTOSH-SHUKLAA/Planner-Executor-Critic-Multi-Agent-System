@@ -140,3 +140,14 @@ def test_workflow_state_initialization():
     assert len(state.critic_reviews) == 0
     assert state.total_tokens == 0
     assert state.estimated_cost_usd == 0.0
+
+
+def test_plan_multi_node_cycle_fails():
+    """Verify that multi-node circular dependencies (A -> B -> A) are rejected at schema validation."""
+    step1 = PlanStep(step_id="step_1", title="A", description="A", dependencies=["step_2"])
+    step2 = PlanStep(step_id="step_2", title="B", description="B", dependencies=["step_1"])
+
+    with pytest.raises(ValidationError) as exc_info:
+        Plan(task="Cycle Test", rationale="Cycle", steps=[step1, step2])
+
+    assert "Circular dependency detected" in str(exc_info.value)

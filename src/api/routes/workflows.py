@@ -118,8 +118,10 @@ def delete_workflow(
     return {"status": "success", "message": f"Workflow '{workflow_id}' deleted."}
 
 
-# In-memory PDF report cache to provide instantaneous sub-millisecond downloads
-_REPORT_PDF_CACHE: Dict[str, bytes] = {}
+# Bounded in-memory LRU PDF report cache to provide fast downloads without unbounded memory growth
+from collections import OrderedDict
+_REPORT_PDF_CACHE: "OrderedDict[str, bytes]" = OrderedDict()
+_MAX_PDF_CACHE_ENTRIES = 64
 
 
 @router.get("/{workflow_id}/download")
@@ -176,6 +178,7 @@ def download_workflow_report(
 
     if format == "pdf":
         if workflow_id in _REPORT_PDF_CACHE:
+            _REPORT_PDF_CACHE.move_to_end(workflow_id)
             pdf_bytes = _REPORT_PDF_CACHE[workflow_id]
         else:
             from src.tools.pdf_generator import generate_workflow_pdf
@@ -190,6 +193,8 @@ def download_workflow_report(
             )
             if status == "COMPLETED" and pdf_bytes:
                 _REPORT_PDF_CACHE[workflow_id] = pdf_bytes
+                while len(_REPORT_PDF_CACHE) > _MAX_PDF_CACHE_ENTRIES:
+                    _REPORT_PDF_CACHE.popitem(last=False)
 
         return Response(
             content=pdf_bytes,

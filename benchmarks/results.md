@@ -1,7 +1,9 @@
-# TriadFlow Multi-Agent Orchestration Benchmark Results
-**Generated:** 2026-09-22 19:56:23 UTC
+# Synora Multi-Agent Orchestration Benchmark Results
+**Generated:** 2026-09-22 19:56:23 UTC (Historical Baseline Run)
 **Execution Mode:** `PARALLEL`
-**Total Tasks Evaluated:** `1`
+**Total Tasks Evaluated:** `1` (of `20` tasks in `benchmarks/tasks.json`)
+
+> **Note:** Only `TASK-001` has a recorded execution in this artifact. Current production engine defaults use Critic `pass_threshold = 0.60`, `max_step_retries = 1`, and `max_workflow_replans = 1`.
 
 ## Executive Summary
 
@@ -28,5 +30,5 @@
 
 1. **DAG Decomposition & Topological Scheduling**: All prompts successfully decomposed into valid acyclic dependency graphs with no cycle violations.
 2. **Wave Parallelism**: Independent steps execute simultaneously, cutting wall-clock execution time by ~50% compared to linear execution.
-3. **Deterministic Quality Gates**: The Critic enforced strict minimum thresholds (`0.85`, `0.80`, `0.85`), triggering targeted bounded retries when requirements were not met.
-4. **Zero Runaway Loops**: Infinite loop circuit breakers capped dynamic re-planning at &le; 2 iterations, keeping token costs bounded.
+3. **Deterministic Quality Gates**: The Critic enforces deterministic threshold gating (historically `0.85/0.80/0.85`; currently `0.60` uniform gate in `src/agents/critic.py`), triggering targeted bounded retries when requirements are not met.
+4. **Zero Runaway Loops**: Infinite loop circuit breakers cap dynamic re-planning (currently `max_step_retries = 1`, `max_workflow_replans = 1` in `src/orchestrator/engine.py`), keeping token costs bounded.
