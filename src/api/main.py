@@ -141,33 +141,17 @@ def image_proxy(url: str, category: Optional[str] = None):
     """
     Proxies external images to bypass browser hotlinking restrictions and robot policies
     (such as Wikimedia Commons' 403 Forbidden policy for standard browser referrers).
-    Provides automatic graceful fallback to category-appropriate verified imagery if the remote image is dead.
+    Returns 404 if the upstream image cannot be retrieved so the UI hides it cleanly
+    instead of substituting an unrelated hardcoded fallback image.
     """
     import httpx
     from fastapi import HTTPException
-    from fastapi.responses import Response, RedirectResponse
+    from fastapi.responses import Response
 
     if not url or not url.startswith("http"):
         raise HTTPException(status_code=400, detail="Invalid URL")
 
-    # Category-aware fallback images
     url_lower = url.lower()
-    is_phone = (
-        (category and category.lower() in ["phone", "smartphone", "mobile"])
-        or any(k in url_lower for k in ["phone", "mobile", "galaxy", "pixel", "oneplus", "iqoo", "nord", "realme", "xiaomi", "poco", "vivo", "motorola"])
-    )
-    is_laptop = (
-        (category and category.lower() in ["laptop", "computer", "notebook"])
-        or any(k in url_lower for k in ["laptop", "macbook", "thinkpad", "zenbook", "ideapad"])
-    )
-
-    if is_phone:
-        fallback_url = "https://m.media-amazon.com/images/I/61esJgWizNL.jpg"
-    elif is_laptop:
-        fallback_url = "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80"
-    else:
-        fallback_url = "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80"
-
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
@@ -175,7 +159,7 @@ def image_proxy(url: str, category: Optional[str] = None):
     }
     # Wikimedia Commons requires explicit custom identification headers to prevent 403 Forbidden
     if "wikimedia.org" in url_lower or "wikipedia.org" in url_lower:
-        headers["User-Agent"] = "AegisFlow/1.0 (https://aegisflow.ai; research@aegisflow.ai)"
+        headers["User-Agent"] = "Synora/1.0 (https://synora.ai; research@synora.ai)"
 
     try:
         with httpx.Client(follow_redirects=True, timeout=8.0) as client:
@@ -187,10 +171,10 @@ def image_proxy(url: str, category: Optional[str] = None):
                     media_type=content_type,
                     headers={"Cache-Control": "public, max-age=604800, immutable"}
                 )
-            else:
-                return RedirectResponse(url=fallback_url)
     except Exception:
-        return RedirectResponse(url=fallback_url)
+        pass
+
+    raise HTTPException(status_code=404, detail="Upstream image unavailable")
 
 
 if __name__ == "__main__":
