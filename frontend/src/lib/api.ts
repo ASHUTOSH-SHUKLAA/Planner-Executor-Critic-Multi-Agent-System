@@ -426,21 +426,29 @@ export async function apiUpdateProfile(token: string, name: string): Promise<Use
  * Fetch real user workflow history from backend
  */
 export async function apiListWorkflows(token: string, limit: number = 500): Promise<WorkflowListItem[]> {
-  try {
-    let res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
+  const attempt = async () => {
+    const res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
+    return res;
+  };
+
+  try {
+    let res: Response;
+    try {
+      res = await attempt();
+    } catch {
+      // Retry once on transient network/cold-start failure
+      await new Promise((r) => setTimeout(r, 2500));
+      res = await attempt();
+    }
 
     // Retry once on transient Render gateway/cold-start errors
     if (res.status === 502 || res.status === 503 || res.status === 504) {
       await new Promise((r) => setTimeout(r, 2500));
-      res = await fetch(`${API_BASE_URL}/api/workflows?limit=${limit}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      res = await attempt();
     }
 
     if (!res.ok) {

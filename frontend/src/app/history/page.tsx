@@ -41,6 +41,7 @@ export default function HistoryPage() {
 
   const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -108,11 +109,14 @@ export default function HistoryPage() {
   const fetchWorkflows = async () => {
     if (!token) return;
     setLoading(true);
+    setFetchError(null);
     try {
       const data = await apiListWorkflows(token);
       setWorkflows(data || []);
     } catch (err: any) {
-      error(err.message || "Failed to load workflow history", "Error");
+      const msg = err.message || "Failed to load workflow history";
+      setFetchError(msg);
+      error(msg, "Error");
     } finally {
       setLoading(false);
     }
@@ -268,6 +272,26 @@ export default function HistoryPage() {
                 </div>
               ))}
             </div>
+          </div>
+        ) : fetchError ? (
+          <div className="rounded-2xl border border-rose-500/30 bg-[#ffffff] dark:bg-[#1b2438] p-10 text-center">
+            <div className="mx-auto h-12 w-12 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-500 mb-4">
+              <XCircle className="h-6 w-6" />
+            </div>
+            <h3 className="text-base font-semibold text-[#1b2235] dark:text-[#ffffff] mb-1">
+              Unable to load workflow history
+            </h3>
+            <p className="text-xs text-[#626b82] dark:text-[#a9b2c6] max-w-md mx-auto mb-5">
+              {fetchError}
+            </p>
+            <button
+              type="button"
+              onClick={fetchWorkflows}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#6259b5] px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#51489d] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
           </div>
         ) : filteredWorkflows.length === 0 ? (
           <div className="rounded-2xl border border-[#dce2ee] dark:border-[#303b58] bg-[#ffffff] dark:bg-[#1b2438] p-12 text-center">
