@@ -161,6 +161,21 @@ export interface SendCodeResult {
 
 function handleFetchError(err: any): never {
   if (err instanceof TypeError && (err.message.includes("fetch") || err.message.includes("NetworkError") || err.message.includes("Failed to fetch"))) {
+    const isRemoteBrowser =
+      typeof window !== "undefined" &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1";
+
+    if (isRemoteBrowser && API_BASE_URL.includes("localhost:8000")) {
+      throw new Error(
+        "Backend API URL is not configured for production (NEXT_PUBLIC_API_URL is missing in Vercel environment variables, defaulting to localhost:8000)."
+      );
+    }
+    if (!API_BASE_URL.includes("localhost") && !API_BASE_URL.includes("127.0.0.1")) {
+      throw new Error(
+        `Cannot connect to backend server (${API_BASE_URL}). If hosted on Render Free Tier, the server may be waking up—please wait ~30s and try again.`
+      );
+    }
     throw new Error("Cannot connect to backend server. Please verify the FastAPI server is running on port 8000.");
   }
   throw err;
@@ -316,11 +331,20 @@ export async function apiGetGoogleAuthConfig(): Promise<GoogleAuthConfig> {
  */
 export async function apiGoogleAuth(credential: string, clientId?: string): Promise<AuthResponse> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/google`, {
+    let res = await fetch(`${API_BASE_URL}/api/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ credential, client_id: clientId }),
     });
+
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 2500));
+      res = await fetch(`${API_BASE_URL}/api/auth/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential, client_id: clientId }),
+      });
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: "Google sign-in failed" }));
@@ -342,11 +366,20 @@ export async function apiGoogleAuth(credential: string, clientId?: string): Prom
  */
 export async function apiGoogleAuthCode(code: string, redirectUri: string): Promise<AuthResponse> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/google/code`, {
+    let res = await fetch(`${API_BASE_URL}/api/auth/google/code`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, redirect_uri: redirectUri }),
     });
+
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 2500));
+      res = await fetch(`${API_BASE_URL}/api/auth/google/code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, redirect_uri: redirectUri }),
+      });
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: "Google authorization failed" }));
