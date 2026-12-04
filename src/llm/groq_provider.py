@@ -126,6 +126,7 @@ class GroqProvider(BaseLLMProvider):
                         for m in items
                         if isinstance(m, dict)
                         and m.get("id")
+                        and m.get("active", True)
                         and not any(tok in m["id"].lower() for tok in excluded)
                     ]
                     if ids:
@@ -272,6 +273,7 @@ class GroqProvider(BaseLLMProvider):
 
         candidates = self._candidate_models(model)
         last_error: Optional[Exception] = None
+        errors_by_model: List[str] = []
         total_prompt_tokens = 0
         total_completion_tokens = 0
 
@@ -292,6 +294,7 @@ class GroqProvider(BaseLLMProvider):
                     )
                 except Exception as err:
                     last_error = err
+                    errors_by_model.append(f"{candidate}: {err}")
                     logger.warning(f"[GroqProvider] Candidate '{candidate}' request failed: {err}")
                     break
 
@@ -319,6 +322,7 @@ class GroqProvider(BaseLLMProvider):
                                 "Return ONLY a valid JSON object strictly matching the schema."
                             )
                             continue
+                        errors_by_model.append(f"{candidate}: {val_err}")
                         break
 
                 if parsed_obj is not None:
@@ -336,6 +340,7 @@ class GroqProvider(BaseLLMProvider):
                         ),
                     )
 
+        summary = " | ".join(errors_by_model) if errors_by_model else str(last_error)
         raise ValueError(
-            f"Groq failed to produce valid {response_model.__name__} after exhausting candidate models: {last_error}"
+            f"Groq failed to produce valid {response_model.__name__} after exhausting candidate models: {summary}"
         )
