@@ -23,9 +23,14 @@ logger = logging.getLogger("triadflow.llm.groq")
 T = TypeVar("T", bound=BaseModel)
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 
 SUPPORTED_GROQ_MODELS: List[str] = [
     "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "qwen/qwen3-32b",
+    "openai/gpt-oss-20b",
     "llama-3.1-8b-instant",
 ]
 
@@ -37,6 +42,14 @@ GROQ_PRICING: Dict[str, Dict[str, float]] = {
     "llama-3.1-8b-instant": {
         "prompt": 0.05 / 1_000_000,
         "completion": 0.08 / 1_000_000,
+    },
+    "openai/gpt-oss-120b": {
+        "prompt": 0.15 / 1_000_000,
+        "completion": 0.60 / 1_000_000,
+    },
+    "openai/gpt-oss-20b": {
+        "prompt": 0.075 / 1_000_000,
+        "completion": 0.30 / 1_000_000,
     },
 }
 
@@ -90,11 +103,38 @@ class GroqProvider(BaseLLMProvider):
             default_model or os.getenv("GROQ_MODEL", "").strip() or SUPPORTED_GROQ_MODELS[0]
         )
         self.timeout_seconds = timeout_seconds
+        self._discovered_models: Optional[List[str]] = None
 
     def _calculate_cost(self, model: str, prompt_tokens: int, completion_tokens: int) -> float:
         rates = GROQ_PRICING.get(model, DEFAULT_GROQ_PRICING)
         cost = (prompt_tokens * rates["prompt"]) + (completion_tokens * rates["completion"])
         return round(cost, 6)
+
+    def _fetch_accessible_models(self) -> List[str]:
+        """Queries Groq /openai/v1/models for chat models enabled on this API key."""
+        if self._discovered_models is not None:
+            return self._discovered_models
+        try:
+            headers = {"Authorization": f"Bearer {self.api_key}"}
+            with httpx.Client(timeout=10.0) as client:
+                resp = client.get(GROQ_MODELS_URL, headers=headers)
+                if resp.status_code == 200:
+                    items = resp.json().get("data") or []
+                    excluded = ("whisper", "guard", "tts", "orpheus", "playai")
+                    ids = [
+                        m["id"]
+                        for m in items
+                        if isinstance(m, dict)
+                        and m.get("id")
+                        and not any(tok in m["id"].lower() for tok in excluded)
+                    ]
+                    if ids:
+                        self._discovered_models = ids
+                        return ids
+        except Exception as err:
+            logger.debug(f"[GroqProvider] Could not list Groq models: {err}")
+        self._discovered_models = []
+        return []
 
     def _candidate_models(self, requested_model: Optional[str]) -> List[str]:
         primary = (requested_model or self.default_model).strip()
@@ -104,6 +144,15 @@ class GroqProvider(BaseLLMProvider):
         for fallback in SUPPORTED_GROQ_MODELS:
             if fallback not in candidates:
                 candidates.append(fallback)
+        accessible = self._fetch_accessible_models()
+        if accessible:
+            accessible_set = set(accessible)
+            filtered = [m for m in candidates if m in accessible_set]
+            for m in accessible:
+                if m not in filtered:
+                    filtered.append(m)
+            if filtered:
+                return filtered
         return candidates
 
     def _post_chat_completion(
