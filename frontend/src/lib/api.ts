@@ -3,8 +3,24 @@
  * Strict JWT bearer token authentication, live web search telemetry, and admin analytics.
  */
 
-const rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
+const DEFAULT_PRODUCTION_API_URL = "https://synora-backend-xc47.onrender.com";
+
+function resolveApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  ) {
+    return DEFAULT_PRODUCTION_API_URL;
+  }
+  return "http://localhost:8000";
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 export function getProxiedImageUrl(src?: string): string {
   if (!src) return "";
